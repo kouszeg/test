@@ -312,7 +312,7 @@
         <li><kbd>←</kbd> / <kbd>→</kbd> skok nazaj / naprej po valu: 1 doba (z mrežo) ali 1 s; s <kbd>Shift</kbd> 1 takt ali 5 s</li>
         <li><kbd>E</kbd> preimenuj odprt posnetek</li>
         <li>Zvok sistema: snemaš to, kar predvajajo aplikacije (YouTube, predvajalnik …). Chrome odpre okno za deljenje: izberi Cel zaslon in označi Deli tudi sistemski zvok, slika se ne snema. Ponoven klik vrne vhod ME-90B. Metronom se pri tem posname zraven, zato ga izklopi.</li>
-        <li>Posnetek premakneš v drugo mapo tako, da ga povlečeš na mapo (ali na .. za nadrejeno).</li>
+        <li>Posnetek premakneš v drugo mapo tako, da ga povlečeš na mapo (ali na .. za nadrejeno). Če ga povlečeš ven iz aplikacije (namizje, Explorer, Total Commander), Chrome tam ustvari kopijo datoteke.</li>
         <li>Snemanje teče na uri vhodne naprave (ME-90B), zato gre metronom ven skozi ME-90B, ne skozi izbrani izhod. Tako ni izpadov zaradi razlike ur med dvema zvočnima karticama.</li>
         <li><kbd>A</kbd> / <kbd>B</kbd> postavi marker A / B na mesto, ki ga slišiš (med predvajanjem) ali na kurzor. Ko postaviš B med predvajanjem v zanki, zanka takoj teče med A in B.</li>
         <li><kbd>C</kbd> obreži na A–B, <kbd>F</kbd> najdi zanko</li>
@@ -347,7 +347,7 @@
 
 <script>
 const $ = id => document.getElementById(id);
-const VERSION = '1.54';   // bump on every release; shown bottom right
+const VERSION = '1.55';   // bump on every release; shown bottom right
 $('ver').textContent = 'v' + VERSION;
 let ctx, stream, src, proc, mon, chCount = 1, takes = [], player = null;
 let lastBuf = null, peakHold = 0, decodeCtx = null;
@@ -1009,8 +1009,16 @@ function render(){
   takes.forEach(t => {
     const open = !!(ed && ed.t === t), active = open && !!ed.src;
     const li = document.createElement('li'); if (active) li.classList.add('playing'); else if (open) li.classList.add('editing');
-    if (t.inFolder) { li.draggable = true; li.addEventListener('dragstart', e => { dragTake = t; e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', t.name); li.classList.add('dragging'); });
-      li.addEventListener('dragend', () => { dragTake = null; li.classList.remove('dragging'); }); }
+    li.draggable = true;
+    li.addEventListener('dragstart', e => {
+      dragTake = t.inFolder ? t : null;
+      e.dataTransfer.effectAllowed = 'copyMove'; e.dataTransfer.setData('text/plain', t.name);
+      // Chrome: dropping outside the browser (Explorer, desktop, other apps that accept files) creates the file
+      const mime = t.blob && t.blob.type || (/\.mp3$/i.test(t.name) ? 'audio/mpeg' : 'audio/wav');
+      if (t.url) e.dataTransfer.setData('DownloadURL', `${mime}:${t.name}:${t.url}`);
+      li.classList.add('dragging');
+    });
+    li.addEventListener('dragend', () => { dragTake = null; li.classList.remove('dragging'); });
     li.onclick = e => { if (e.target.closest('button') || e.target.closest('input')) return; selDir = null; if (!open) openEditor(t); else if (ed.src) edStop(); else edPlay(true, ed.cursor); };
     const info = document.createElement('div');
     const nm = document.createElement('div'); nm.className = 'tname'; nm.textContent = t.name;
