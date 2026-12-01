@@ -282,5 +282,45 @@
    "gemini-3.8-flash-tts"
   ],
   "eq": 1
+ },
+ "2026-12-01-meditacija-2-zgodovina": {
+  "h": "36cf26b28d4e",
+  "d": 522,
+  "f": "ogg",
+  "v": "Algieba",
+  "m": [
+   "gemini-3.8-flash-tts"
+  ],
+  "eq": 1
+ },
+ "2026-12-01-meditacija-3-praksa": {
+  "h": "4b75dac75983",
+  "d": 478,
+  "f": "ogg",
+  "v": "Algieba",
+  "m": [
+   "gemini-3.8-flash-tts"
+  ],
+  "eq": 1
+ },
+ "2026-12-01-meditacija-4-mozgani": {
+  "h": "b8827c4087fd",
+  "d": 459,
+  "f": "ogg",
+  "v": "Algieba",
+  "m": [
+   "gemini-3.8-flash-tts"
+  ],
+  "eq": 1
+ },
+ "2026-12-01-meditacija-5-prijaznost": {
+  "h": "89c057f0aab5",
+  "d": 550,
+  "f": "ogg",
+  "v": "Algieba",
+  "m": [
+   "gemini-3.8-flash-tts"
+  ],
+  "eq": 1
  }
 }
