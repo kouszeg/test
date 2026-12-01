@@ -1,11 +1,61 @@
 [
  {
+  "id": "2026-12-01-meditacija-2-zgodovina",
+  "title": "Tri tisoč let sedenja",
+  "sub": "Od indijskih gozdnih asketov in bizantinskih menihov do Beatlov in bolnišnice v Massachusettsu",
+  "area": "Dobro počutje",
+  "date": "2026-12-01",
+  "type": "story",
+  "series": "Meditacija",
+  "part": 2,
+  "words": 949,
+  "min": 6
+ },
+ {
+  "id": "2026-12-01-meditacija-3-praksa",
+  "title": "Kako sploh sedeti",
+  "sub": "Praktičen vodnik po osnovnih tehnikah, pogostih ovirah in tem, česa ne vemo o pravem odmerku",
+  "area": "Dobro počutje",
+  "date": "2026-12-01",
+  "type": "story",
+  "series": "Meditacija",
+  "part": 3,
+  "words": 875,
+  "min": 5
+ },
+ {
+  "id": "2026-12-01-meditacija-4-mozgani",
+  "title": "Meditacija v skenerju",
+  "sub": "Kaj o meditaciji pokažejo slike možganov in zakaj so naslovi pogosto obljubili več, kot so podatki dovolili",
+  "area": "Dobro počutje",
+  "date": "2026-12-01",
+  "type": "story",
+  "series": "Meditacija",
+  "part": 4,
+  "words": 928,
+  "min": 6
+ },
+ {
+  "id": "2026-12-01-meditacija-5-prijaznost",
+  "title": "Prijaznost in temna noč",
+  "sub": "Meditacija, ki namenoma vzbuja toplino do drugih, in izkušnje, o katerih se v tečajih redko govori",
+  "area": "Dobro počutje",
+  "date": "2026-12-01",
+  "type": "story",
+  "series": "Meditacija",
+  "part": 5,
+  "words": 1027,
+  "min": 6
+ },
+ {
   "id": "2026-11-27-meditacija",
   "title": "Kaj meditacija je in česa ne zmore",
   "sub": "Čemu je bila namenjena, kaj z njo vadimo in kaj o njenih učinkih res pokažejo raziskave",
   "area": "Dobro počutje",
   "date": "2026-11-27",
   "type": "story",
+  "series": "Meditacija",
+  "part": 1,
   "words": 1293,
   "min": 8
  },

@@ -2,6 +2,8 @@
 title: Kaj meditacija je in česa ne zmore
 subtitle: Čemu je bila namenjena, kaj z njo vadimo in kaj o njenih učinkih res pokažejo raziskave
 area: Dobro počutje
+series: Meditacija
+part: 1
 date: 2026-11-27
 ---
 
