@@ -12,7 +12,7 @@
 :root{
   color-scheme:dark;
   --bg:#0f1514; --surface:#161d1b; --ink:#e7edeb; --muted:#97a7a1; --line:#28332f;
-  --accent:#4fc3ab; --accent-ink:#04201a; --tone-text:#f0b24f; --root-text:#ff8f6b;
+  --accent:#4fc3ab; --accent-ink:#04201a;
   --board:#2a221d; --string:#cfc7bd; --fret:#6c5f55; --tone:#f0a93a; --tone-ink:#1b1305;
   --root:#e5603f; --scale:#f1ebe3; --band:rgba(240,169,58,.16);
   --font-body:system-ui,-apple-system,"Segoe UI",sans-serif; --font-mono:ui-monospace,"SF Mono",Menlo,Consolas,monospace;
@@ -21,7 +21,7 @@
 [hidden]{display:none!important}
 html,body{margin:0}
 body{background:var(--bg);color:var(--ink);font:15px/1.4 var(--font-body);-webkit-tap-highlight-color:transparent}
-.wrap{max-width:980px;margin:0 auto;padding:calc(10px + env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) calc(70px + env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left));display:flex;flex-direction:column;gap:10px}
+.wrap{max-width:1400px;margin:0 auto;padding:calc(10px + env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) calc(70px + env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left));display:flex;flex-direction:column;gap:10px}
 .muted{color:var(--muted)}
 .secbar{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;justify-content:space-between}
 .chips{display:flex;flex-wrap:wrap;gap:6px}
@@ -34,14 +34,15 @@ body{background:var(--bg);color:var(--ink);font:15px/1.4 var(--font-body);-webki
 .chip.part{border-color:var(--tone);border-style:dashed}
 .chip.part[aria-pressed="true"]{background:var(--tone);color:var(--tone-ink);border-style:solid}
 .chip.more{border-style:dotted;color:var(--muted)}
-.secact{display:flex;gap:6px}
+.secact{display:flex;flex-wrap:wrap;gap:6px}
 .btn{border:1px solid var(--line);background:var(--surface);color:var(--ink);padding:6px 12px;border-radius:8px;font:inherit;font-weight:500;cursor:pointer}
 .btn:hover:not(:disabled){border-color:var(--accent)}
 .btn:disabled{opacity:.45;cursor:default}
-.btn.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.btn.primary,.btn[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
 :focus-visible{outline:2px solid var(--accent);outline-offset:2px}
-.bwrap{overflow-x:auto;-webkit-overflow-scrolling:touch}
-.board{width:100%;min-width:860px;height:auto;display:block}
+.bwrap{overflow-x:auto;-webkit-overflow-scrolling:touch;cursor:grab;user-select:none;-webkit-user-select:none;border-radius:8px}
+.bwrap.drag{cursor:grabbing}
+.board{width:100%;min-width:1320px;height:auto;display:block}
 .board text{font-family:var(--font-mono);font-weight:600}
 .bd-bg{fill:var(--board)}
 .bd-fret{stroke:var(--fret);stroke-width:1.5}
@@ -63,6 +64,9 @@ body{background:var(--bg);color:var(--ink);font:15px/1.4 var(--font-body);-webki
 .nt.scale.part circle{stroke:var(--tone);stroke-dasharray:4 3}
 .nt.other circle{fill:transparent;stroke:var(--muted);stroke-width:1.5;stroke-dasharray:1 3}
 .nt.other text{fill:var(--muted)}
+.nt.now circle{fill:#fff;stroke:#fff}
+.nt.now text{fill:#111}
+.nowring{fill:none;stroke:#fff;stroke-width:3;pointer-events:none}
 .grp{display:flex;flex-wrap:wrap;gap:6px 8px;align-items:center}
 .gl{font-size:12px;color:var(--muted);white-space:nowrap}
 .dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px;vertical-align:-1px}
@@ -72,10 +76,6 @@ body{background:var(--bg);color:var(--ink);font:15px/1.4 var(--font-body);-webki
 .ctlrow label{font-size:13px;color:var(--muted)}
 .ctlrow input[type=range]{width:150px;accent-color:var(--accent)}
 .pos{font-family:var(--font-mono);font-size:13px;min-width:92px}
-.tab{font:13px/1.35 var(--font-mono);background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:10px 12px;margin:0;overflow-x:auto;white-space:pre}
-.t-root{color:var(--root-text);font-weight:600;text-decoration:underline}
-.t-tone{color:var(--tone-text);font-weight:600}
-.t-scale{color:var(--ink)}
 .tabs{position:fixed;left:0;right:0;bottom:0;z-index:5;display:flex;background:var(--surface);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
 .tabs button{flex:1;height:48px;border:0;background:none;color:var(--muted);font:inherit;font-weight:600;cursor:pointer}
 .tabs button[aria-selected="true"]{color:var(--accent);box-shadow:inset 0 2px 0 var(--accent)}
@@ -89,28 +89,29 @@ body{background:var(--bg);color:var(--ink);font:15px/1.4 var(--font-body);-webki
   <div class="secbar">
     <div id="secs" class="chips" role="group" aria-label="Deli"></div>
     <div class="secact">
-      <button id="next" class="btn primary" type="button">Nov del</button>
+      <button id="prevSec" class="btn" type="button" aria-label="Prejšnji del">&#8249;</button>
+      <button id="nextSec" class="btn" type="button" aria-label="Naslednji del">&#8250;</button>
+      <button id="add" class="btn primary" type="button">Nov del</button>
       <button id="clear" class="btn" type="button">Počisti</button>
       <button id="del" class="btn" type="button">Izbriši</button>
+      <button id="voice" class="btn" type="button" aria-pressed="false">Glas</button>
     </div>
   </div>
 
-  <div class="bwrap"><svg id="bd" class="board" viewBox="0 0 834 222" role="group" aria-label="Vrat basa, tapni za izbiro not"></svg></div>
+  <div class="bwrap" id="bw"><svg id="bd" class="board" viewBox="0 0 1320 222" role="group" aria-label="Vrat basa, tapni za izbiro not"></svg></div>
 
-  <div id="fit" class="wrap-fit" style="display:flex;flex-direction:column;gap:8px">
-    <div id="grpAll" class="grp" hidden><span class="gl"><i class="dot all"></i>Pasuje v vse dele</span><span id="gAll" class="chips"></span></div>
-    <div id="grpPart" class="grp" hidden><span class="gl"><i class="dot part"></i>Samo ta del</span><span id="gPart" class="chips"></span></div>
+  <div id="fit" style="display:flex;flex-direction:column;gap:8px">
+    <div id="grpAll" class="grp" hidden><span class="gl"><i class="dot all"></i>Vsi deli</span><span id="gAll" class="chips"></span></div>
+    <div id="grpPart" class="grp" hidden><span class="gl"><i class="dot part"></i>Samo trenutni del</span><span id="gPart" class="chips"></span></div>
   </div>
 
   <div id="ctl" class="ctlrow">
     <label for="pos">Pozicija</label>
-    <input id="pos" type="range" min="0" max="8" step="1" value="0">
+    <input id="pos" type="range" min="0" max="20" step="1" value="0">
     <span id="posLab" class="pos"></span>
     <button id="auto" class="btn" type="button">Samodejno</button>
     <button id="play" class="btn" type="button">Predvajaj</button>
-    <button id="copy" class="btn" type="button">Kopiraj tab</button>
   </div>
-  <pre id="tab" class="tab" tabindex="0" aria-label="Tabulatura lestvice v izbrani poziciji"></pre>
 </main>
 <div id="view-ritem" hidden><iframe id="rf" title="Ritem" allow="microphone"></iframe></div>
 <nav class="tabs" role="tablist" aria-label="Razdelki">
@@ -122,11 +123,14 @@ body{background:var(--bg);color:var(--ink);font:15px/1.4 var(--font-body);-webki
 (function(){
   var BASE=[28,33,38,43];                 // E1 A1 D2 G2 (MIDI)
   var STR=['E','A','D','G'];
+  var NF=24;                              // number of frets
   var SH=['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'];
   var FL=['C','Db','D','Eb','E','F','Gb','G','Ab','A','Bb','B'];
-  var TEMPL=[['',[0,4,7]],['m',[0,3,7]],['7',[0,4,7,10]],['maj7',[0,4,7,11]],['m7',[0,3,7,10]],
-    ['m7b5',[0,3,6,10]],['dim',[0,3,6]],['dim7',[0,3,6,9]],['sus2',[0,2,7]],['sus4',[0,5,7]],
-    ['6',[0,4,7,9]],['m6',[0,3,7,9]],['aug',[0,4,8]],['mMaj7',[0,3,7,11]],['5',[0,7]]];
+  // chord templates: suffix, intervals (first = root)
+  var TPL=[['',[0,4,7]],['m',[0,3,7]],['7',[0,4,7,10]],['maj7',[0,4,7,11]],['m7',[0,3,7,10]],['m7b5',[0,3,6,10]],
+    ['dim',[0,3,6]],['dim7',[0,3,6,9]],['6',[0,4,7,9]],['m6',[0,3,7,9]],['sus4',[0,5,7]],['sus2',[0,2,7]],['aug',[0,4,8]],
+    ['mMaj7',[0,3,7,11]],['5',[0,7]],['9',[0,4,7,10,2]],['maj9',[0,4,7,11,2]],['m9',[0,3,7,10,2]],['add9',[0,2,4,7]],
+    ['madd9',[0,2,3,7]],['7sus4',[0,5,7,10]]];
   // order = preference when ranking equally good scales
   var SC={
     minpent:['Molova pentatonika',[0,3,5,7,10]],majpent:['Durova pentatonika',[0,2,4,7,9]],blues:['Blues',[0,3,5,6,7,10]],
@@ -137,7 +141,7 @@ body{background:var(--bg);color:var(--ink);font:15px/1.4 var(--font-body);-webki
   var KEYS=Object.keys(SC);
 
   function N(s,f){return {s:s,f:f};}
-  var st={cur:0,sel:null,pos:null,sections:[
+  var st={cur:0,sel:null,pos:null,now:null,sections:[
     {notes:[N(0,5),N(1,3),N(2,2),N(2,5)]},   // Am7
     {notes:[N(1,5),N(2,4),N(2,7),N(3,5)]},   // D7
     {notes:[N(0,3),N(1,5),N(2,4),N(3,4)]},   // Gmaj7
@@ -147,7 +151,7 @@ body{background:var(--bg);color:var(--ink);font:15px/1.4 var(--font-body);-webki
   var KEY='bass-lab-v2';
   function save(){try{localStorage.setItem(KEY,JSON.stringify({cur:st.cur,sel:st.sel,pos:st.pos,sections:st.sections}));}catch(err){}}
   function validSec(c){
-    return c&&Array.isArray(c.notes)&&c.notes.every(function(n){return n&&n.s>=0&&n.s<4&&n.f>=0&&n.f<=12;});
+    return c&&Array.isArray(c.notes)&&c.notes.every(function(n){return n&&n.s>=0&&n.s<4&&n.f>=0&&n.f<=NF;});
   }
   function load(){
     try{
@@ -160,7 +164,7 @@ body{background:var(--bg);color:var(--ink);font:15px/1.4 var(--font-body);-webki
         st.sections=d.sections.map(function(s){return {notes:s.notes};});
         st.cur=Math.min(Math.max(0,d.cur|0),st.sections.length-1);
         st.sel=typeof d.sel==='string'?d.sel:null;
-        st.pos=typeof d.pos==='number'?d.pos:null;
+        st.pos=(typeof d.pos==='number'&&d.pos>=0&&d.pos<=NF-4)?d.pos:null;
       }
     }catch(err){}
   }
@@ -175,34 +179,37 @@ body{background:var(--bg);color:var(--ink);font:15px/1.4 var(--font-body);-webki
   function bassPc(notes){
     return notes.length?Math.min.apply(null,notes.map(function(n){return BASE[n.s]+n.f;}))%12:null;
   }
-  function detect(notes){
+  function fifthOf(iv){return iv.indexOf(7)>=0?7:(iv.indexOf(6)>=0?6:(iv.indexOf(8)>=0?8:-1));}
+  // best-fit chord: root should be among the notes, the lowest note counts extra; missing 5th is cheap, other missing tones are costly
+  function estimate(notes){
     if(!notes.length) return null;
-    var bass=bassPc(notes), pcs=pcsOf(notes);
-    if(pcs.length===1) return {root:bass,q:'?',bass:bass,single:true};
-    var roots=[bass].concat(pcs.filter(function(p){return p!==bass;}));
-    for(var ri=0;ri<roots.length;ri++){
-      var r=roots[ri], set=pcs.map(function(p){return (p-r+12)%12;});
-      for(var ti=0;ti<TEMPL.length;ti++){
-        var iv=TEMPL[ti][1];
-        var full=iv.length===set.length&&iv.every(function(i){return set.indexOf(i)>=0;});
-        var shell=iv.length>=3&&iv.indexOf(7)>=0&&iv.length-1===set.length&&
-          iv.filter(function(i){return i!==7;}).every(function(i){return set.indexOf(i)>=0;});
-        if(full||shell) return {root:r,q:TEMPL[ti][0],bass:bass};
-      }
-    }
-    return {root:bass,q:null,bass:bass};
+    var P=pcsOf(notes), bass=bassPc(notes);
+    if(P.length===1) return {single:true,root:bass,bass:bass};
+    var best=null;
+    P.forEach(function(r){
+      var rel=P.map(function(p){return (p-r+12)%12;});
+      TPL.forEach(function(t,ti){
+        var iv=t[1], fifth=fifthOf(iv), hit=0, ess=0, fm=0, extra=0;
+        iv.forEach(function(i){if(rel.indexOf(i)>=0) hit++; else if(i===fifth) fm++; else ess++;});
+        rel.forEach(function(i){if(iv.indexOf(i)<0) extra++;});
+        var sc=(r===bass?2:0)+0.5*hit-3*ess-0.6*fm-1.2*extra-0.04*ti;
+        if(!best||sc>best.sc) best={sc:sc,root:r,q:t[0],ess:ess,extra:extra,bass:bass};
+      });
+    });
+    best.exact=best.ess===0&&best.extra===0;
+    return best;
   }
   function secName(sec){
-    var d=detect(sec.notes); if(!d) return '–';
-    var fl=flatOf(d.root);
-    if(d.single) return nm(d.root,fl);
-    if(d.q===null){
+    var e=estimate(sec.notes); if(!e) return '–';
+    var fl=flatOf(e.root);
+    if(e.single) return nm(e.root,fl);
+    if(e.ess>0){
       var low=sec.notes.map(function(n){return BASE[n.s]+n.f;}).sort(function(a,b){return a-b;}), seen=[], names=[];
       low.forEach(function(m){var k=m%12; if(seen.indexOf(k)<0){seen.push(k);names.push(nm(k,fl));}});
       return names.join(' ');
     }
-    var b=nm(d.root,fl)+d.q;
-    return d.bass!==d.root?b+'/'+nm(d.bass,fl):b;
+    var b=nm(e.root,fl)+e.q+(e.exact?'':'?');
+    return e.bass!==e.root?b+'/'+nm(e.bass,fl):b;
   }
   function cand(need){
     var out=[]; if(!need.length) return out;
@@ -235,7 +242,7 @@ body{background:var(--bg);color:var(--ink);font:15px/1.4 var(--font-body);-webki
   }
   function autoPos(sec){
     var fr=sec.notes.map(function(n){return n.f;}).filter(function(f){return f>0;}).sort(function(a,b){return a-b;});
-    return fr.length?Math.min(8,fr[0]):0;
+    return fr.length?Math.min(NF-4,fr[0]):0;
   }
   function runNotes(sel,start){
     var out=[];
@@ -245,34 +252,14 @@ body{background:var(--bg);color:var(--ink);font:15px/1.4 var(--font-body);-webki
     out.sort(function(a,b){return a.m-b.m||a.s-b.s;});
     return out;
   }
-  function buildTab(run,sel,P){
-    var fl=flatOf(sel.root), seq=run.concat(run.slice(0,-1).reverse());
-    function kind(n){var pc=n.m%12; return pc===sel.root?'t-root':(P.indexOf(pc)>=0?'t-tone':'t-scale');}
-    var h='',t='';
-    [3,2,1,0].forEach(function(si){
-      var lh=STR[si]+'|', lt=lh;
-      seq.forEach(function(n){
-        if(n.s===si){var f=String(n.f), pad=new Array(4-f.length).join('-');
-          lh+='-<span class="'+kind(n)+'">'+f+'</span>'+pad; lt+='-'+f+pad;}
-        else{lh+='----'; lt+='----';}
-      });
-      h+=lh+'|\n'; t+=lt+'|\n';
-    });
-    var nh='  ', nt='  ';
-    seq.forEach(function(n){
-      var name=nm(n.m%12,fl), pad=new Array(Math.max(0,4-name.length)).join(' ');
-      nh+=' <span class="'+kind(n)+'">'+name+'</span>'+pad; nt+=' '+name+pad;
-    });
-    return {html:h+nh,text:t+nt,seq:seq};
-  }
 
   /* ---------- audio ---------- */
   var ac=null;
-  function tone(m,t0,dur){
+  function tone(m,dur){
     try{
       ac=ac||new (window.AudioContext||window.webkitAudioContext)();
       if(ac.state==='suspended') ac.resume();
-      var t=ac.currentTime+(t0||0), o=ac.createOscillator(), f=ac.createBiquadFilter(), g=ac.createGain();
+      var t=ac.currentTime, o=ac.createOscillator(), f=ac.createBiquadFilter(), g=ac.createGain();
       o.type='sawtooth'; o.frequency.value=440*Math.pow(2,(m-69)/12);
       f.type='lowpass'; f.frequency.value=700;
       g.gain.setValueAtTime(0.0001,t); g.gain.linearRampToValueAtTime(0.3,t+0.01); g.gain.exponentialRampToValueAtTime(0.001,t+(dur||0.5));
@@ -281,34 +268,38 @@ body{background:var(--bg);color:var(--ink);font:15px/1.4 var(--font-body);-webki
   }
 
   /* ---------- fretboard drawing ---------- */
-  var W=834, X0=64, FW=63;
+  var X0=58, FW=52, W=X0+NF*FW+14;
   function sy(s){return 34+(3-s)*44;}
-  function nx(f){return f===0?38:X0+(f-0.5)*FW;}
+  function nx(f){return f===0?32:X0+(f-0.5)*FW;}
   function board(svg,o){
+    svg.setAttribute('viewBox','0 0 '+W+' 222');
     var h='<rect class="bd-bg" x="2" y="8" width="'+(W-4)+'" height="184" rx="6"/>';
     if(o.band!=null){
       var a=o.band, x1=a===0?2:X0+(a-1)*FW, x2=X0+(a+4)*FW;
       h+='<rect class="band" x="'+x1+'" y="8" width="'+(x2-x1)+'" height="184"/>';
     }
-    [3,5,7,9].forEach(function(f){h+='<circle class="bd-inlay" cx="'+nx(f)+'" cy="100" r="7"/>';});
-    h+='<circle class="bd-inlay" cx="'+nx(12)+'" cy="56" r="7"/><circle class="bd-inlay" cx="'+nx(12)+'" cy="144" r="7"/>';
-    for(var i=1;i<=12;i++) h+='<line class="bd-fret" x1="'+(X0+i*FW)+'" x2="'+(X0+i*FW)+'" y1="8" y2="192"/>';
+    [3,5,7,9,15,17,19,21].forEach(function(f){h+='<circle class="bd-inlay" cx="'+nx(f)+'" cy="100" r="7"/>';});
+    [12,24].forEach(function(f){h+='<circle class="bd-inlay" cx="'+nx(f)+'" cy="56" r="7"/><circle class="bd-inlay" cx="'+nx(f)+'" cy="144" r="7"/>';});
+    for(var i=1;i<=NF;i++) h+='<line class="bd-fret" x1="'+(X0+i*FW)+'" x2="'+(X0+i*FW)+'" y1="8" y2="192"/>';
     h+='<line class="bd-nut" x1="'+X0+'" x2="'+X0+'" y1="8" y2="192"/>';
     var wd=[3.4,2.7,2.1,1.6];
     for(var s=0;s<4;s++){
       h+='<line class="bd-str" x1="2" x2="'+(W-2)+'" y1="'+sy(s)+'" y2="'+sy(s)+'" stroke-width="'+wd[s]+'"/>';
-      h+='<text class="bd-lab" x="13" y="'+sy(s)+'">'+STR[s]+'</text>';
+      h+='<text class="bd-lab" x="11" y="'+sy(s)+'">'+STR[s]+'</text>';
     }
-    for(s=0;s<4;s++) for(var f=0;f<=12;f++){
+    for(s=0;s<4;s++) for(var f=0;f<=NF;f++){
       var c=o.cell(s,f), x=nx(f), y=sy(s);
       h+='<g class="hit" data-s="'+s+'" data-f="'+f+'" tabindex="0" role="checkbox" aria-checked="'+o.on(s,f)+'" aria-label="struna '+STR[s]+', polje '+f+'">';
       var rx=f===0?2:x-FW/2, rw=f===0?X0-2:FW;
       h+='<rect x="'+rx+'" y="'+(y-22)+'" width="'+rw+'" height="44" fill="transparent"/>';
       h+='<circle class="ghost" cx="'+x+'" cy="'+y+'" r="15"/>';
-      if(c) h+='<g class="nt '+c.cls+'"><circle cx="'+x+'" cy="'+y+'" r="15"/><text x="'+x+'" y="'+y+'">'+c.label+'</text></g>';
+      if(c){
+        h+='<g class="nt '+c.cls+'"><circle cx="'+x+'" cy="'+y+'" r="15"/><text x="'+x+'" y="'+y+'">'+c.label+'</text></g>';
+        if(c.cls.indexOf('now')>=0) h+='<circle class="nowring" cx="'+x+'" cy="'+y+'" r="19"/>';
+      }
       h+='</g>';
     }
-    for(f=1;f<=12;f++) h+='<text class="bd-num" x="'+nx(f)+'" y="212">'+f+'</text>';
+    for(f=1;f<=NF;f++) h+='<text class="bd-num" x="'+nx(f)+'" y="212">'+f+'</text>';
     svg.innerHTML=h;
   }
 
@@ -319,53 +310,84 @@ body{background:var(--bg);color:var(--ink);font:15px/1.4 var(--font-body);-webki
       return '<button class="chip" type="button" data-i="'+i+'" aria-pressed="'+(i===st.cur)+'"><span class="num">'+(i+1)+'</span>'+secName(c)+'</button>';
     }).join('');
     $('del').disabled=st.sections.length<2;
+    $('prevSec').disabled=$('nextSec').disabled=st.sections.length<2;
   }
   function renderBoard(A){
     var sel=A.sel, fl=sel?flatOf(sel.root):false, start=startOf(A);
     board($('bd'),{band:sel?start:null,
       on:function(s,f){return A.sec.notes.some(function(n){return n.s===s&&n.f===f;});},
       cell:function(s,f){
-        var pc=(BASE[s]+f)%12, label=nm(pc,fl);
-        if(A.sec.notes.some(function(n){return n.s===s&&n.f===f;})) return {cls:(sel&&pc===sel.root)?'root':'tone',label:label};
-        if(sel&&sel.set.indexOf(pc)>=0) return {cls:'scale '+(A.selAll?'all':'part'),label:label};
-        if(A.others.indexOf(pc)>=0) return {cls:'other',label:label};
+        var pc=(BASE[s]+f)%12, label=nm(pc,fl), now=(st.now&&st.now.s===s&&st.now.f===f)?' now':'';
+        if(A.sec.notes.some(function(n){return n.s===s&&n.f===f;})) return {cls:((sel&&pc===sel.root)?'root':'tone')+now,label:label};
+        if(sel&&sel.set.indexOf(pc)>=0) return {cls:'scale '+(A.selAll?'all':'part')+now,label:label};
+        if(A.others.indexOf(pc)>=0) return {cls:'other'+now,label:label};
         return null;
       }});
   }
   function chipHtml(c,sel,cls){
     return '<button class="chip sm '+cls+'" type="button" data-id="'+c.id+'" aria-pressed="'+(!!sel&&c.id===sel.id)+'">'+nm(c.root,flatOf(c.root))+' '+SC[c.key][0]+'</button>';
   }
-  function groupHtml(list,sel,cls,g){
+  function groupHtml(list,sel,cls,g,empty){
+    if(!list.length) return '<span class="muted">'+empty+'</span>';
     var lim=exp[g]?999:8, h=list.slice(0,lim).map(function(c){return chipHtml(c,sel,cls);}).join('');
     if(list.length>8) h+='<button class="chip sm more" type="button" data-more="'+g+'">'+(exp[g]?'manj':'+'+(list.length-8))+'</button>';
     return h;
   }
   function renderFit(A){
     var none=!A.sec.notes.length;
-    $('grpAll').hidden=none||(!A.gAll.length&&!A.multi);
-    $('grpPart').hidden=none||!A.gPart.length;
-    $('gAll').innerHTML=A.gAll.length?groupHtml(A.gAll,A.sel,'all','all'):'<span class="muted">ni skupne lestvice</span>';
-    $('gPart').innerHTML=groupHtml(A.gPart,A.sel,'part','part');
+    $('grpAll').hidden=none; $('grpPart').hidden=none;
+    $('gAll').innerHTML=groupHtml(A.gAll,A.sel,'all','all',A.multi?'ni skupne lestvice':'–');
+    $('gPart').innerHTML=groupHtml(A.gPart,A.sel,'part','part','–');
   }
-  function renderTab(A){
-    var sel=A.sel, start=startOf(A);
-    $('ctl').hidden=!sel; $('tab').hidden=!sel;
+  function renderCtl(A){
+    var start=startOf(A);
+    $('ctl').hidden=!A.sel;
     $('pos').value=start; $('posLab').textContent='Polja '+start+'–'+(start+4);
-    if(!sel) return;
-    var run=runNotes(sel,start);
-    $('tab').innerHTML=run.length?buildTab(run,sel,A.P).html:'V tej poziciji ni not lestvice.';
   }
   function render(){
+    if(player) stopPlay();
     var A=analyse();
-    renderSections(); renderBoard(A); renderFit(A); renderTab(A); save();
+    renderSections(); renderBoard(A); renderFit(A); renderCtl(A); save();
   }
+
+  /* ---------- playback ---------- */
+  var player=null;
+  function stopPlay(){
+    if(player){clearInterval(player.t); player=null;}
+    st.now=null; $('play').textContent='Predvajaj';
+  }
+  function ensureVisible(f){
+    var w=$('bw'), k=$('bd').getBoundingClientRect().width/W, x=nx(f)*k;
+    if(x<w.scrollLeft+50||x>w.scrollLeft+w.clientWidth-50){
+      try{w.scrollTo({left:Math.max(0,x-w.clientWidth/2),behavior:'smooth'});}catch(err){w.scrollLeft=Math.max(0,x-w.clientWidth/2);}
+    }
+  }
+  function startPlay(){
+    var A=analyse(); if(!A.sel) return;
+    var run=runNotes(A.sel,startOf(A)), seq=run.concat(run.slice(0,-1).reverse()), i=0;
+    if(!seq.length) return;
+    if(player) stopPlay();
+    $('play').textContent='Stop';
+    function step(){
+      if(i>=seq.length){stopPlay(); render(); return;}
+      var n=seq[i++]; st.now={s:n.s,f:n.f};
+      tone(n.m,0.4); renderBoard(analyse()); ensureVisible(n.f);
+    }
+    player={t:setInterval(step,320)};
+    step();
+  }
+  $('play').addEventListener('click',function(){if(player){stopPlay(); render();} else startPlay();});
 
   /* ---------- events ---------- */
   function toggle(s,f){
     var notes=st.sections[st.cur].notes, i=-1;
     notes.forEach(function(n,k){if(n.s===s&&n.f===f) i=k;});
-    if(i>=0) notes.splice(i,1); else{notes.push(N(s,f)); tone(BASE[s]+f,0,0.6);}
+    if(i>=0) notes.splice(i,1); else{notes.push(N(s,f)); tone(BASE[s]+f,0.6);}
     render();
+  }
+  function stepPart(d){
+    var n=st.sections.length; if(n<2) return;
+    st.cur=(st.cur+d+n)%n; render();
   }
   $('bd').addEventListener('click',function(ev){
     var g=ev.target.closest('.hit'); if(g) toggle(+g.dataset.s,+g.dataset.f);
@@ -377,6 +399,26 @@ body{background:var(--bg);color:var(--ink);font:15px/1.4 var(--font-body);-webki
     var s=+g.dataset.s,f=+g.dataset.f; toggle(s,f);
     var again=$('bd').querySelector('.hit[data-s="'+s+'"][data-f="'+f+'"]'); if(again) again.focus();
   });
+  // drag to scroll the neck with mouse/pen (touch scrolls natively); a drag must not toggle a note
+  (function(){
+    var w=$('bw'), down=false, moved=false, sx=0, sl=0;
+    w.addEventListener('pointerdown',function(e){
+      if(e.pointerType==='touch') return;
+      down=true; moved=false; sx=e.clientX; sl=w.scrollLeft;
+    });
+    window.addEventListener('pointermove',function(e){
+      if(!down) return;
+      var dx=e.clientX-sx;
+      if(!moved&&Math.abs(dx)>4){moved=true; w.classList.add('drag');}
+      if(moved) w.scrollLeft=sl-dx;
+    });
+    window.addEventListener('pointerup',function(){
+      if(!down) return;
+      down=false; w.classList.remove('drag');
+      setTimeout(function(){moved=false;},0);
+    });
+    w.addEventListener('click',function(e){if(moved){e.stopPropagation(); e.preventDefault();}},true);
+  })();
   $('secs').addEventListener('click',function(ev){
     var b=ev.target.closest('.chip'); if(!b) return;
     st.cur=+b.dataset.i; render();
@@ -386,7 +428,9 @@ body{background:var(--bg);color:var(--ink);font:15px/1.4 var(--font-body);-webki
     if(b.dataset.more){exp[b.dataset.more]=!exp[b.dataset.more]; render(); return;}
     st.sel=b.dataset.id; render();
   });
-  $('next').addEventListener('click',function(){st.sections.push({notes:[]}); st.cur=st.sections.length-1; render();});
+  $('prevSec').addEventListener('click',function(){stepPart(-1);});
+  $('nextSec').addEventListener('click',function(){stepPart(1);});
+  $('add').addEventListener('click',function(){st.sections.push({notes:[]}); st.cur=st.sections.length-1; render();});
   $('clear').addEventListener('click',function(){st.sections[st.cur].notes=[]; render();});
   $('del').addEventListener('click',function(){
     if(st.sections.length<2) return;
@@ -394,20 +438,46 @@ body{background:var(--bg);color:var(--ink);font:15px/1.4 var(--font-body);-webki
   });
   $('pos').addEventListener('input',function(){st.pos=+this.value; render();});
   $('auto').addEventListener('click',function(){st.pos=null; render();});
-  $('play').addEventListener('click',function(){
-    var A=analyse(); if(!A.sel) return;
-    var run=runNotes(A.sel,startOf(A)), seq=run.concat(run.slice(0,-1).reverse());
-    seq.forEach(function(n,i){tone(n.m,i*0.28,0.4);});
-  });
-  $('copy').addEventListener('click',function(){
-    var A=analyse(), b=$('copy'); if(!A.sel) return;
-    var start=startOf(A), run=runNotes(A.sel,start); if(!run.length) return;
-    var txt='### '+(st.cur+1)+' | '+nm(A.sel.root,flatOf(A.sel.root))+' '+SC[A.sel.key][0]+' | polja '+start+'-'+(start+4)+'\n'+buildTab(run,A.sel,A.P).text;
-    function done(m){b.textContent=m; setTimeout(function(){b.textContent='Kopiraj tab';},1500);}
-    try{navigator.clipboard.writeText(txt).then(function(){done('Kopirano');},function(){done('Ni uspelo');});}
-    catch(err){done('Ni uspelo');}
-  });
 
+  /* ---------- voice commands (Web Speech API, Slovenian) ---------- */
+  var SR=window.SpeechRecognition||window.webkitSpeechRecognition, rec=null, voiceOn=false, flashT=null;
+  function voiceLabel(txt){
+    var b=$('voice'); b.textContent=txt||'Glas';
+    b.setAttribute('aria-pressed',String(voiceOn));
+  }
+  function flash(txt){
+    voiceLabel('Glas: '+txt);
+    clearTimeout(flashT); flashT=setTimeout(function(){voiceLabel('Glas');},1200);
+  }
+  function handleSpeech(t){
+    t=(t||'').toLowerCase();
+    if(/stop|ustavi|dovolj/.test(t)){ if(player){stopPlay(); render();} flash('stop'); }
+    else if(/predvajaj|igraj|play/.test(t)){ startPlay(); flash('predvajaj'); }
+    else if(/nasled|naprej|next/.test(t)){ stepPart(1); flash('naslednji'); }
+    else if(/prej|nazaj|previous|back/.test(t)){ stepPart(-1); flash('prejšnji'); }
+  }
+  function startRec(){
+    if(!voiceOn) return;
+    try{
+      rec=new SR(); rec.lang='sl-SI'; rec.continuous=true; rec.interimResults=false;
+      rec.onresult=function(e){
+        for(var i=e.resultIndex;i<e.results.length;i++) if(e.results[i].isFinal) handleSpeech(e.results[i][0].transcript);
+      };
+      rec.onerror=function(e){
+        if(e.error==='not-allowed'||e.error==='service-not-allowed'){voiceOn=false; voiceLabel('Glas: ni dovoljenja');}
+      };
+      rec.onend=function(){if(voiceOn) setTimeout(startRec,250);};
+      rec.start();
+    }catch(err){}
+  }
+  function setVoice(on){
+    voiceOn=on; voiceLabel('Glas');
+    if(on) startRec(); else{try{rec&&rec.stop();}catch(err){} rec=null;}
+  }
+  if(!SR) $('voice').hidden=true;
+  else $('voice').addEventListener('click',function(){setVoice(!voiceOn);});
+
+  /* ---------- tabs ---------- */
   function showTab(t){
     var r=t==='ritem';
     $('view-solo').hidden=r; $('view-ritem').hidden=!r;
