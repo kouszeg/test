@@ -81,6 +81,13 @@ body{background:var(--bg);color:var(--ink);font:15px/1.4 var(--font-body);-webki
 .tabs button[aria-selected="true"]{color:var(--accent);box-shadow:inset 0 2px 0 var(--accent)}
 #view-ritem{position:fixed;left:0;right:0;top:0;bottom:calc(49px + env(safe-area-inset-bottom))}
 #view-ritem iframe{width:100%;height:100%;border:0;display:block;background:var(--bg)}
+.foot{display:flex;align-items:center;gap:12px;font-size:13px}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:12px;display:flex;flex-direction:column;gap:10px}
+.panel input[type=text]{font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:6px 10px;min-width:0;flex:1 1 160px}
+.snap{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;padding:4px 0;border-top:1px solid var(--line)}
+.snap b{font-weight:600}
+.snap .d{font-size:12px;color:var(--muted);flex:1 1 auto}
+.btn.sm{padding:3px 10px;font-size:14px}
 @media (prefers-reduced-motion: reduce){*{transition:none!important;animation:none!important}}
 </style>
 </head>
@@ -111,6 +118,20 @@ body{background:var(--bg);color:var(--ink);font:15px/1.4 var(--font-body);-webki
     <span id="posLab" class="pos"></span>
     <button id="auto" class="btn" type="button">Samodejno</button>
     <button id="play" class="btn" type="button">Predvajaj</button>
+  </div>
+  <div class="foot">
+    <button id="stBtn" class="btn" type="button" aria-expanded="false">Stanje</button>
+    <span id="ver" class="muted"></span>
+  </div>
+  <div id="stPanel" class="panel" hidden>
+    <div class="ctlrow">
+      <input id="stName" type="text" placeholder="Ime stanja" autocomplete="off" aria-label="Ime stanja">
+      <button id="stSave" class="btn primary" type="button">Shrani</button>
+      <button id="stExp" class="btn" type="button">Izvozi</button>
+      <button id="stImp" class="btn" type="button">Uvozi</button>
+      <input id="stFile" type="file" accept=".json,application/json" hidden>
+    </div>
+    <div id="stList"></div>
   </div>
 </main>
 <div id="view-ritem" hidden><iframe id="rf" title="Ritem" allow="microphone"></iframe></div>
@@ -148,10 +169,18 @@ body{background:var(--bg);color:var(--ink);font:15px/1.4 var(--font-body);-webki
     {notes:[N(1,3),N(2,5),N(3,4),N(0,12)]}   // Cmaj7
   ]};
   var exp={all:false,part:false};
-  var KEY='bass-lab-v2';
+  var VER='1.1', KEY='bass-lab-v2', SKEY='bass-lab-snaps';
   function save(){try{localStorage.setItem(KEY,JSON.stringify({cur:st.cur,sel:st.sel,pos:st.pos,sections:st.sections}));}catch(err){}}
   function validSec(c){
     return c&&Array.isArray(c.notes)&&c.notes.every(function(n){return n&&n.s>=0&&n.s<4&&n.f>=0&&n.f<=NF;});
+  }
+  function applyState(d){
+    if(!d||!Array.isArray(d.sections)||!d.sections.length||!d.sections.every(validSec)) return false;
+    st.sections=d.sections.map(function(s){return {notes:s.notes.map(function(n){return N(n.s,n.f);})};});
+    st.cur=Math.min(Math.max(0,d.cur|0),st.sections.length-1);
+    st.sel=typeof d.sel==='string'?d.sel:null;
+    st.pos=(typeof d.pos==='number'&&d.pos>=0&&d.pos<=NF-4)?d.pos:null;
+    return true;
   }
   function load(){
     try{
@@ -160,12 +189,7 @@ body{background:var(--bg);color:var(--ink);font:15px/1.4 var(--font-body);-webki
         var old=localStorage.getItem('bass-lab-v1')||localStorage.getItem('bass-solo-v1');
         if(old){var o=JSON.parse(old); if(o&&Array.isArray(o.chords)) d={cur:o.cur,sections:o.chords};}
       }
-      if(d&&Array.isArray(d.sections)&&d.sections.length&&d.sections.every(validSec)){
-        st.sections=d.sections.map(function(s){return {notes:s.notes};});
-        st.cur=Math.min(Math.max(0,d.cur|0),st.sections.length-1);
-        st.sel=typeof d.sel==='string'?d.sel:null;
-        st.pos=(typeof d.pos==='number'&&d.pos>=0&&d.pos<=NF-4)?d.pos:null;
-      }
+      applyState(d);
     }catch(err){}
   }
   function $(id){return document.getElementById(id);}
@@ -476,6 +500,59 @@ body{background:var(--bg);color:var(--ink);font:15px/1.4 var(--font-body);-webki
   }
   if(!SR) $('voice').hidden=true;
   else $('voice').addEventListener('click',function(){setVoice(!voiceOn);});
+
+  /* ---------- saved states ---------- */
+  function snaps(){try{var a=JSON.parse(localStorage.getItem(SKEY)||'[]'); return Array.isArray(a)?a:[];}catch(err){return [];}}
+  function putSnaps(a){try{localStorage.setItem(SKEY,JSON.stringify(a));}catch(err){}}
+  function curState(){return {cur:st.cur,sel:st.sel,pos:st.pos,sections:JSON.parse(JSON.stringify(st.sections))};}
+  function fmt(ts){var d=new Date(ts); return d.toLocaleDateString('sl-SI')+' '+d.toLocaleTimeString('sl-SI',{hour:'2-digit',minute:'2-digit'});}
+  function esc(t){return String(t).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
+  function renderSnaps(){
+    var a=snaps();
+    $('stList').innerHTML=a.length?a.map(function(x,i){
+      return '<div class="snap"><b>'+esc(x.name)+'</b><span class="d">'+fmt(x.ts)+'</span><button class="btn sm" type="button" data-act="load" data-i="'+i+'">Naloži</button><button class="btn sm" type="button" data-act="del" data-i="'+i+'" aria-label="Izbriši '+esc(x.name)+'">Briši</button></div>';
+    }).reverse().join(''):'<span class="muted">Ni shranjenih stanj.</span>';
+  }
+  function btnFlash(id,txt,back){
+    var b=$(id); b.textContent=txt; setTimeout(function(){b.textContent=back;},1400);
+  }
+  $('ver').textContent='Bass Lab v'+VER;
+  $('stBtn').addEventListener('click',function(){
+    var open=$('stPanel').hidden; $('stPanel').hidden=!open;
+    this.setAttribute('aria-expanded',String(open));
+    if(open) renderSnaps();
+  });
+  $('stSave').addEventListener('click',function(){
+    var a=snaps(), n=$('stName').value.trim()||fmt(Date.now());
+    a.push({name:n,ts:Date.now(),state:curState()});
+    putSnaps(a.slice(-30)); $('stName').value=''; renderSnaps(); btnFlash('stSave','Shranjeno','Shrani');
+  });
+  $('stList').addEventListener('click',function(ev){
+    var b=ev.target.closest('button'); if(!b) return;
+    var a=snaps(), i=+b.dataset.i;
+    if(b.dataset.act==='load'&&a[i]){ if(applyState(a[i].state)) render(); }
+    else if(b.dataset.act==='del'){ a.splice(i,1); putSnaps(a); renderSnaps(); }
+  });
+  $('stExp').addEventListener('click',function(){
+    try{
+      var txt=JSON.stringify({app:'bass-lab',version:VER,state:curState()},null,1);
+      var url=URL.createObjectURL(new Blob([txt],{type:'application/json'})), a=document.createElement('a');
+      a.href=url; a.download='bass-lab-'+new Date().toISOString().slice(0,10)+'.json';
+      document.body.appendChild(a); a.click(); a.remove(); setTimeout(function(){URL.revokeObjectURL(url);},2000);
+      btnFlash('stExp','Izvoženo','Izvozi');
+    }catch(err){btnFlash('stExp','Napaka','Izvozi');}
+  });
+  $('stImp').addEventListener('click',function(){$('stFile').click();});
+  $('stFile').addEventListener('change',function(){
+    var f=this.files&&this.files[0], inp=this; if(!f) return;
+    var r=new FileReader();
+    r.onload=function(){
+      try{var d=JSON.parse(r.result); if(applyState(d&&d.state?d.state:d)){render(); btnFlash('stImp','Uvoženo','Uvozi');} else btnFlash('stImp','Napaka','Uvozi');}
+      catch(err){btnFlash('stImp','Napaka','Uvozi');}
+      inp.value='';
+    };
+    r.readAsText(f);
+  });
 
   /* ---------- tabs ---------- */
   function showTab(t){
