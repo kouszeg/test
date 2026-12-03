@@ -110,16 +110,13 @@ body{background:var(--bg);color:var(--ink);font:15px/1.4 var(--font-body);-webki
 
   <div id="fit" style="display:flex;flex-direction:column;gap:8px">
     <div id="feelRow" class="grp" role="group" aria-label="Občutek" hidden></div>
-    <div id="grpAll" class="grp" hidden><span class="gl"><i class="dot all"></i>Vsi deli</span><span id="gAll" class="chips"></span></div>
+    <div id="grpAll" class="grp" hidden><span class="gl"><i class="dot all"></i><span id="glAll">Vsi deli</span></span><span id="gAll" class="chips"></span></div>
     <div id="grpPart" class="grp" hidden><span class="gl"><i class="dot part"></i>Samo trenutni del</span><span id="gPart" class="chips"></span></div>
     <div id="info" class="muted" style="font-size:13px" hidden></div>
   </div>
 
   <div id="ctl" class="ctlrow">
-    <label for="pos">Pozicija</label>
-    <input id="pos" type="range" min="0" max="20" step="1" value="0">
     <span id="posLab" class="pos"></span>
-    <button id="auto" class="btn" type="button">Samodejno</button>
     <button id="play" class="btn" type="button">Predvajaj</button>
   </div>
   <div class="foot">
@@ -127,6 +124,7 @@ body{background:var(--bg);color:var(--ink);font:15px/1.4 var(--font-body);-webki
     <span id="ver" class="muted"></span>
   </div>
   <div id="stPanel" class="panel" hidden>
+    <div class="muted" style="font-size:13px">1. Vpiši ime. 2. »Shrani« prepiše trenutni projekt (ali ustvari novega), »Shrani kot« naredi kopijo. Spodaj: Odpri / Briši.</div>
     <div class="ctlrow">
       <button id="pSave" class="btn primary" type="button">Shrani</button>
       <input id="pName" type="text" placeholder="Ime projekta" autocomplete="off" aria-label="Ime projekta">
@@ -196,7 +194,7 @@ body{background:var(--bg);color:var(--ink);font:15px/1.4 var(--font-body);-webki
     {notes:[N(1,3),N(2,5),N(3,4),N(0,12)]}   // Cmaj7
   ]};
   var exp={all:false,part:false};
-  var VER='1.3', KEY='bass-lab-v2', SKEY='bass-lab-snaps';
+  var VER='1.4', KEY='bass-lab-v2', SKEY='bass-lab-snaps';
   function save(){try{localStorage.setItem(KEY,JSON.stringify({cur:st.cur,sel:st.sel,pos:st.pos,feel:st.feel,proj:st.proj,sections:st.sections}));}catch(err){}}
   function validSec(c){
     return c&&Array.isArray(c.notes)&&c.notes.every(function(n){return n&&n.s>=0&&n.s<4&&n.f>=0&&n.f<=NF;});
@@ -360,7 +358,7 @@ body{background:var(--bg);color:var(--ink);font:15px/1.4 var(--font-body);-webki
   }
 
   /* ---------- rendering ---------- */
-  function startOf(A){return st.pos==null?autoPos(A.sec):st.pos;}
+  function startOf(A){return autoPos(A.sec);}
   function renderSections(){
     $('secs').innerHTML=st.sections.map(function(c,i){
       return '<button class="chip" type="button" data-i="'+i+'" aria-pressed="'+(i===st.cur)+'"><span class="num">'+(i+1)+'</span>'+secName(c)+'</button>';
@@ -403,14 +401,16 @@ body{background:var(--bg);color:var(--ink);font:15px/1.4 var(--font-body);-webki
   function renderFit(A){
     var none=!A.sec.notes.length;
     $('feelRow').hidden=none; renderFeel(); renderInfo(A);
-    $('grpAll').hidden=none; $('grpPart').hidden=none;
+    var one=st.sections.length<2;
+    $('grpAll').hidden=none; $('grpPart').hidden=none||one;
+    $('glAll').textContent=one?'Lestvice, ki ustrezajo':'Vsi deli';
     $('gAll').innerHTML=groupHtml(A.gAll,A.sel,'all','all',A.multi&&!st.feel?'ni skupne lestvice':'–');
     $('gPart').innerHTML=groupHtml(A.gPart,A.sel,'part','part','–');
   }
   function renderCtl(A){
     var start=startOf(A);
     $('ctl').hidden=!A.sel;
-    $('pos').value=start; $('posLab').textContent='Polja '+start+'–'+(start+4);
+    $('posLab').textContent='Predvaja polja '+start+'–'+(start+4);
   }
   function render(){
     if(player) stopPlay();
@@ -505,8 +505,6 @@ body{background:var(--bg);color:var(--ink);font:15px/1.4 var(--font-body);-webki
     if(st.sections.length<2) return;
     st.sections.splice(st.cur,1); st.cur=Math.min(st.cur,st.sections.length-1); render();
   });
-  $('pos').addEventListener('input',function(){st.pos=+this.value; render();});
-  $('auto').addEventListener('click',function(){st.pos=null; render();});
 
   /* ---------- voice commands (Web Speech API, Slovenian), hands-free while playing ---------- */
   var SR=window.SpeechRecognition||window.webkitSpeechRecognition, rec=null, voiceOn=false, flashT=null, recStart=0;
@@ -596,12 +594,13 @@ body{background:var(--bg);color:var(--ink);font:15px/1.4 var(--font-body);-webki
     var a=projs(), n=$('pName').value.trim()||('Projekt '+fmt(Date.now())), base=n, k=2;
     while(a.some(function(p){return p.name===n;})) n=base+' ('+(k++)+')';
     var p={id:String(Date.now()),name:n,ts:Date.now(),state:curState()};
-    a.push(p); putProjs(a.slice(-40)); st.proj=p.id; $('pName').value='';
+    a.push(p); putProjs(a.slice(-40)); st.proj=p.id; $('pName').value=n;
     render(); renderProjs(); btnFlash('pSaveAs','Shranjeno','Shrani kot');
   }
   function saveCur(){
     var a=projs(), p=null; a.forEach(function(x){if(x.id===st.proj) p=x;});
     if(!p){saveAs(); return;}
+    var nn=$('pName').value.trim(); if(nn) p.name=nn;
     p.state=curState(); p.ts=Date.now(); putProjs(a);
     render(); renderProjs(); btnFlash('pSave','Shranjeno','Shrani');
   }
@@ -613,13 +612,13 @@ body{background:var(--bg);color:var(--ink);font:15px/1.4 var(--font-body);-webki
   $('stBtn').addEventListener('click',function(){
     var open=$('stPanel').hidden; $('stPanel').hidden=!open;
     this.setAttribute('aria-expanded',String(open));
-    if(open) renderProjs();
+    if(open){var pp=projById(st.proj); $('pName').value=pp?pp.name:''; renderProjs();}
   });
   $('pSave').addEventListener('click',saveCur);
   $('pSaveAs').addEventListener('click',saveAs);
   $('pNew').addEventListener('click',function(){
     guard(this,st.proj?isDirty():hasNotes(),function(){
-      st.sections=[{notes:[]}]; st.cur=0; st.sel=null; st.pos=null; st.feel=''; st.proj=null;
+      st.sections=[{notes:[]}]; st.cur=0; st.sel=null; st.pos=null; st.feel=''; st.proj=null; $('pName').value='';
       render(); renderProjs();
     });
   });
