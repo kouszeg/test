@@ -3,26 +3,19 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="color-scheme" content="light dark">
+<meta name="color-scheme" content="dark">
 <title>Bass Lab</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png">
-<meta name="theme-color" content="#eef1ef" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#0f1514" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#0f1514">
 <style>
 :root{
-  --bg:#eef1ef; --surface:#ffffff; --ink:#17201e; --muted:#586763; --line:#d3dbd8;
-  --accent:#0e6b5c; --accent-ink:#ffffff; --tone-text:#a9560a; --root-text:#c2410c;
+  color-scheme:dark;
+  --bg:#0f1514; --surface:#161d1b; --ink:#e7edeb; --muted:#97a7a1; --line:#28332f;
+  --accent:#4fc3ab; --accent-ink:#04201a; --tone-text:#f0b24f; --root-text:#ff8f6b;
   --board:#2a221d; --string:#cfc7bd; --fret:#6c5f55; --tone:#f0a93a; --tone-ink:#1b1305;
   --root:#e5603f; --scale:#f1ebe3; --band:rgba(240,169,58,.16);
   --font-body:system-ui,-apple-system,"Segoe UI",sans-serif; --font-mono:ui-monospace,"SF Mono",Menlo,Consolas,monospace;
-}
-@media (prefers-color-scheme: dark){
-  :root{
-    color-scheme:dark;
-    --bg:#0f1514; --surface:#161d1b; --ink:#e7edeb; --muted:#97a7a1; --line:#28332f;
-    --accent:#4fc3ab; --accent-ink:#04201a; --tone-text:#f0b24f; --root-text:#ff8f6b;
-  }
 }
 *{box-sizing:border-box}
 [hidden]{display:none!important}
