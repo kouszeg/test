@@ -41,6 +41,7 @@ body{background:var(--bg);color:var(--ink);font:15px/1.4 var(--font-body);-webki
 .btn.primary,.btn[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
 :focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .bwrap{overflow-x:auto;-webkit-overflow-scrolling:touch;cursor:grab;user-select:none;-webkit-user-select:none;border-radius:8px}
+.scl{position:absolute;top:50%;transform:translateY(-50%);z-index:2;padding:10px 12px;font-size:22px;line-height:1;opacity:.8}
 .bwrap.drag{cursor:grabbing}
 .board{width:100%;min-width:1320px;height:auto;display:block}
 .board text{font-family:var(--font-mono);font-weight:600}
@@ -106,7 +107,8 @@ body{background:var(--bg);color:var(--ink);font:15px/1.4 var(--font-body);-webki
     </div>
   </div>
 
-  <div class="bwrap" id="bw"><svg id="bd" class="board" viewBox="0 0 1320 222" role="group" aria-label="Vrat basa, tapni za izbiro not"></svg></div>
+  <div style="position:relative"><button id="scL" class="btn scl" type="button" aria-label="Pomakni vrat levo" style="left:4px">&#8249;</button><button id="scR" class="btn scl" type="button" aria-label="Pomakni vrat desno" style="right:4px">&#8250;</button>
+  <div class="bwrap" id="bw"><svg id="bd" class="board" viewBox="0 0 1320 222" role="group" aria-label="Vrat basa, tapni za izbiro not"></svg></div></div>
 
   <div id="fit" style="display:flex;flex-direction:column;gap:8px">
     <div id="feelRow" class="grp" role="group" aria-label="Občutek" hidden></div>
@@ -142,7 +144,7 @@ body{background:var(--bg);color:var(--ink);font:15px/1.4 var(--font-body);-webki
 </main>
 <div id="view-ritem" hidden><iframe id="rf" title="Ritem" allow="microphone"></iframe></div>
 <nav class="tabs" role="tablist" aria-label="Razdelki">
-  <button id="t-solo" role="tab" type="button" aria-selected="true">Solo</button>
+  <button id="t-solo" role="tab" type="button" aria-selected="true">Harmonija</button>
   <button id="t-ritem" role="tab" type="button" aria-selected="false">Ritem</button>
 </nav>
 
@@ -195,7 +197,7 @@ body{background:var(--bg);color:var(--ink);font:15px/1.4 var(--font-body);-webki
     {notes:[N(1,3),N(2,5),N(3,4),N(0,12)]}   // Cmaj7
   ]};
   var exp={all:false,part:false};
-  var VER='1.6', KEY='bass-lab-v2', SKEY='bass-lab-snaps';
+  var VER='1.7', KEY='bass-lab-v2', SKEY='bass-lab-snaps';
   function save(){try{localStorage.setItem(KEY,JSON.stringify({cur:st.cur,sel:st.sel,pos:st.pos,feel:st.feel,proj:st.proj,sections:st.sections}));}catch(err){}}
   function validSec(c){
     return c&&Array.isArray(c.notes)&&c.notes.every(function(n){return n&&n.s>=0&&n.s<4&&n.f>=0&&n.f<=NF;});
@@ -447,11 +449,14 @@ body{background:var(--bg);color:var(--ink);font:15px/1.4 var(--font-body);-webki
     function step(){
       if(i>=seq.length){stopPlay(); render(); return;}
       var n=seq[i++]; st.now={s:n.s,f:n.f};
-      tone(n.m,0.4); renderBoard(analyse()); ensureVisible(n.f);
+      tone(n.m,0.4); renderBoard(A); ensureVisible(n.f);
     }
     player={t:setInterval(step,320)};
     step();
   }
+  function scrollBy(d){var w=$('bw'); try{w.scrollBy({left:d*w.clientWidth*0.7,behavior:'smooth'});}catch(err){w.scrollLeft+=d*w.clientWidth*0.7;}}
+  $('scL').addEventListener('click',function(){scrollBy(-1);});
+  $('scR').addEventListener('click',function(){scrollBy(1);});
   $('play').addEventListener('click',function(){if(player){stopPlay(); render();} else startPlay();});
 
   /* ---------- events ---------- */
