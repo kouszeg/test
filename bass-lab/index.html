@@ -123,18 +123,22 @@ body{background:var(--bg);color:var(--ink);font:15px/1.4 var(--font-body);-webki
     <button id="play" class="btn" type="button">Predvajaj</button>
   </div>
   <div class="foot">
-    <button id="stBtn" class="btn" type="button" aria-expanded="false">Stanje</button>
+    <button id="stBtn" class="btn" type="button" aria-expanded="false">Projekt</button>
     <span id="ver" class="muted"></span>
   </div>
   <div id="stPanel" class="panel" hidden>
     <div class="ctlrow">
-      <input id="stName" type="text" placeholder="Ime stanja" autocomplete="off" aria-label="Ime stanja">
-      <button id="stSave" class="btn primary" type="button">Shrani</button>
-      <button id="stExp" class="btn" type="button">Izvozi</button>
-      <button id="stImp" class="btn" type="button">Uvozi</button>
-      <input id="stFile" type="file" accept=".json,application/json" hidden>
+      <button id="pSave" class="btn primary" type="button">Shrani</button>
+      <input id="pName" type="text" placeholder="Ime projekta" autocomplete="off" aria-label="Ime projekta">
+      <button id="pSaveAs" class="btn" type="button">Shrani kot</button>
     </div>
-    <div id="stList"></div>
+    <div class="ctlrow">
+      <button id="pNew" class="btn" type="button">Nov projekt</button>
+      <button id="pExp" class="btn" type="button">Izvozi</button>
+      <button id="pImp" class="btn" type="button">Uvozi</button>
+      <input id="pFile" type="file" accept=".json,application/json" hidden>
+    </div>
+    <div id="pList"></div>
   </div>
 </main>
 <div id="view-ritem" hidden><iframe id="rf" title="Ritem" allow="microphone"></iframe></div>
@@ -154,7 +158,7 @@ body{background:var(--bg);color:var(--ink);font:15px/1.4 var(--font-body);-webki
   var TPL=[['',[0,4,7]],['m',[0,3,7]],['7',[0,4,7,10]],['maj7',[0,4,7,11]],['m7',[0,3,7,10]],['m7b5',[0,3,6,10]],
     ['dim',[0,3,6]],['dim7',[0,3,6,9]],['6',[0,4,7,9]],['m6',[0,3,7,9]],['sus4',[0,5,7]],['sus2',[0,2,7]],['aug',[0,4,8]],
     ['mMaj7',[0,3,7,11]],['5',[0,7]],['9',[0,4,7,10,2]],['maj9',[0,4,7,11,2]],['m9',[0,3,7,10,2]],['add9',[0,2,4,7]],
-    ['madd9',[0,2,3,7]],['7sus4',[0,5,7,10]],['7(no3)',[0,7,10]],['maj7(no3)',[0,7,11]]];
+    ['madd9',[0,2,3,7]],['7sus4',[0,5,7,10]]];
   // key: [name, intervals, feel tags, feel text, flavour notes (semitones above root), genres]; order = commonness when ranking
   var SC={
     minpent:['Molova pentatonika',[0,3,5,7,10],['blues','otozno'],'Surova, bluesovska, varna',[],'rock, blues'],
@@ -185,15 +189,15 @@ body{background:var(--bg);color:var(--ink);font:15px/1.4 var(--font-body);-webki
   var KEYS=Object.keys(SC);
 
   function N(s,f){return {s:s,f:f};}
-  var st={cur:0,sel:null,pos:null,now:null,feel:'',sections:[
+  var st={cur:0,sel:null,pos:null,now:null,feel:'',proj:null,sections:[
     {notes:[N(0,5),N(1,3),N(2,2),N(2,5)]},   // Am7
     {notes:[N(1,5),N(2,4),N(2,7),N(3,5)]},   // D7
     {notes:[N(0,3),N(1,5),N(2,4),N(3,4)]},   // Gmaj7
     {notes:[N(1,3),N(2,5),N(3,4),N(0,12)]}   // Cmaj7
   ]};
   var exp={all:false,part:false};
-  var VER='1.2', KEY='bass-lab-v2', SKEY='bass-lab-snaps';
-  function save(){try{localStorage.setItem(KEY,JSON.stringify({cur:st.cur,sel:st.sel,pos:st.pos,feel:st.feel,sections:st.sections}));}catch(err){}}
+  var VER='1.3', KEY='bass-lab-v2', SKEY='bass-lab-snaps';
+  function save(){try{localStorage.setItem(KEY,JSON.stringify({cur:st.cur,sel:st.sel,pos:st.pos,feel:st.feel,proj:st.proj,sections:st.sections}));}catch(err){}}
   function validSec(c){
     return c&&Array.isArray(c.notes)&&c.notes.every(function(n){return n&&n.s>=0&&n.s<4&&n.f>=0&&n.f<=NF;});
   }
@@ -213,7 +217,7 @@ body{background:var(--bg);color:var(--ink);font:15px/1.4 var(--font-body);-webki
         var old=localStorage.getItem('bass-lab-v1')||localStorage.getItem('bass-solo-v1');
         if(old){var o=JSON.parse(old); if(o&&Array.isArray(o.chords)) d={cur:o.cur,sections:o.chords};}
       }
-      applyState(d);
+      if(applyState(d)&&d&&typeof d.proj==='string') st.proj=d.proj;
     }catch(err){}
   }
   function $(id){return document.getElementById(id);}
@@ -247,17 +251,16 @@ body{background:var(--bg);color:var(--ink);font:15px/1.4 var(--font-body);-webki
     best.exact=best.ess===0&&best.extra===0;
     return best;
   }
+  var IVN=['','b2','2','b3','3','4','b5','5','b6','6','b7','7'];
+  // exact chord match -> chord name; anything else -> lowest note + the intervals present (e.g. "B 5 b7")
   function secName(sec){
-    var e=estimate(sec.notes); if(!e) return '–';
+    var e=estimate(sec.notes); if(!e) return '\u2013';
     var fl=flatOf(e.root);
     if(e.single) return nm(e.root,fl);
-    if(e.ess>0){
-      var low=sec.notes.map(function(n){return BASE[n.s]+n.f;}).sort(function(a,b){return a-b;}), seen=[], names=[];
-      low.forEach(function(m){var k=m%12; if(seen.indexOf(k)<0){seen.push(k);names.push(nm(k,fl));}});
-      return names.join(' ');
-    }
-    var b=nm(e.root,fl)+e.q+(e.exact?'':'?');
-    return e.bass!==e.root?b+'/'+nm(e.bass,fl):b;
+    if(e.exact){var b=nm(e.root,fl)+e.q; return e.bass!==e.root?b+'/'+nm(e.bass,fl):b;}
+    var bs=bassPc(sec.notes);
+    var iv=pcsOf(sec.notes).map(function(p){return (p-bs+12)%12;}).filter(function(i){return i>0;}).sort(function(x,y){return x-y;});
+    return nm(bs,flatOf(bs))+' '+iv.map(function(i){return IVN[i];}).join(' ');
   }
   function cand(need){
     var out=[]; if(!need.length) return out;
@@ -412,7 +415,7 @@ body{background:var(--bg);color:var(--ink);font:15px/1.4 var(--font-body);-webki
   function render(){
     if(player) stopPlay();
     var A=analyse();
-    renderSections(); renderBoard(A); renderFit(A); renderCtl(A); save();
+    renderSections(); renderBoard(A); renderFit(A); renderCtl(A); save(); updateProjBtn();
   }
 
   /* ---------- playback ---------- */
@@ -505,89 +508,151 @@ body{background:var(--bg);color:var(--ink);font:15px/1.4 var(--font-body);-webki
   $('pos').addEventListener('input',function(){st.pos=+this.value; render();});
   $('auto').addEventListener('click',function(){st.pos=null; render();});
 
-  /* ---------- voice commands (Web Speech API, Slovenian): one command per tap, no restart loop ---------- */
-  var SR=window.SpeechRecognition||window.webkitSpeechRecognition, rec=null, voiceOn=false, flashT=null;
+  /* ---------- voice commands (Web Speech API, Slovenian), hands-free while playing ---------- */
+  var SR=window.SpeechRecognition||window.webkitSpeechRecognition, rec=null, voiceOn=false, flashT=null, recStart=0;
   function voiceLabel(txt){
     var b=$('voice'); b.textContent=txt||'Glas';
     b.setAttribute('aria-pressed',String(voiceOn));
   }
   function flash(txt){
     voiceLabel('Glas: '+txt);
-    clearTimeout(flashT); flashT=setTimeout(function(){flashT=null; voiceLabel('Glas');},1200);
+    clearTimeout(flashT); flashT=setTimeout(function(){voiceLabel('Glas');},1200);
   }
   function handleSpeech(t){
     t=(t||'').toLowerCase();
     if(/stop|ustavi|dovolj/.test(t)){ if(player){stopPlay(); render();} flash('stop'); }
     else if(/nasled|naprej|next/.test(t)){ stepPart(1); flash('naslednji'); }
     else if(/prej|nazaj|previous|back/.test(t)){ stepPart(-1); flash('prejšnji'); }
-    else flash('?');
   }
-  function listenOnce(){
-    if(voiceOn){try{rec&&rec.abort();}catch(err){} return;}
+  function startRec(){
+    if(!voiceOn) return;
     try{
-      rec=new SR(); rec.lang='sl-SI'; rec.continuous=false; rec.interimResults=false; rec.maxAlternatives=3;
+      rec=new SR(); rec.lang='sl-SI'; rec.continuous=true; rec.interimResults=false; rec.maxAlternatives=3;
       rec.onresult=function(e){
-        var r=e.results[e.results.length-1], t=''; for(var i=0;i<r.length;i++) t+=' '+r[i].transcript;
-        handleSpeech(t);
+        for(var i=e.resultIndex;i<e.results.length;i++){
+          if(!e.results[i].isFinal) continue;
+          var t=''; for(var k=0;k<e.results[i].length;k++) t+=' '+e.results[i][k].transcript;
+          handleSpeech(t);
+        }
       };
       rec.onerror=function(e){
-        if(e.error==='not-allowed'||e.error==='service-not-allowed') flash('ni dovoljenja');
+        if(e.error==='not-allowed'||e.error==='service-not-allowed'){voiceOn=false; flash('ni dovoljenja');}
       };
-      rec.onend=function(){voiceOn=false; if(!flashT) voiceLabel('Glas'); else $('voice').setAttribute('aria-pressed','false');};
-      voiceOn=true; voiceLabel('Glas: poslušam'); rec.start();
-    }catch(err){voiceOn=false; voiceLabel('Glas');}
+      // browsers end a session after a while; restart, but slowly if sessions die immediately
+      rec.onend=function(){if(voiceOn) setTimeout(startRec,Date.now()-recStart<1500?1500:300);};
+      recStart=Date.now(); rec.start();
+    }catch(err){}
+  }
+  function setVoice(on){
+    voiceOn=on; voiceLabel('Glas');
+    if(on) startRec(); else{try{rec&&rec.abort();}catch(err){} rec=null;}
   }
   if(!SR) $('voice').hidden=true;
-  else $('voice').addEventListener('click',listenOnce);
+  else $('voice').addEventListener('click',function(){setVoice(!voiceOn);});
+  // silent hands-free alternative: Bluetooth page-turner pedal / keyboard (arrow keys, Page Up/Down)
+  document.addEventListener('keydown',function(e){
+    if(/INPUT|TEXTAREA|SELECT/.test((e.target&&e.target.tagName)||'')||$('view-solo').hidden) return;
+    if(e.key==='ArrowRight'||e.key==='PageDown'){e.preventDefault(); stepPart(1);}
+    else if(e.key==='ArrowLeft'||e.key==='PageUp'){e.preventDefault(); stepPart(-1);}
+  });
 
-  /* ---------- saved states ---------- */
-  function snaps(){try{var a=JSON.parse(localStorage.getItem(SKEY)||'[]'); return Array.isArray(a)?a:[];}catch(err){return [];}}
-  function putSnaps(a){try{localStorage.setItem(SKEY,JSON.stringify(a));}catch(err){}}
+  /* ---------- projects (save as / open) ---------- */
+  function projs(){
+    try{
+      var a=JSON.parse(localStorage.getItem(SKEY)||'[]'); if(!Array.isArray(a)) return [];
+      a.forEach(function(p,i){if(p&&!p.id) p.id=String(p.ts||0)+'-'+i;});
+      return a.filter(function(p){return p&&p.state&&p.name;});
+    }catch(err){return [];}
+  }
+  function putProjs(a){try{localStorage.setItem(SKEY,JSON.stringify(a));}catch(err){}}
+  function projById(id){var r=null; if(id) projs().forEach(function(p){if(p.id===id) r=p;}); return r;}
   function curState(){return {cur:st.cur,sel:st.sel,pos:st.pos,feel:st.feel,sections:JSON.parse(JSON.stringify(st.sections))};}
+  function isDirty(){var p=projById(st.proj); return p?JSON.stringify(p.state)!==JSON.stringify(curState()):false;}
+  function hasNotes(){return st.sections.some(function(x){return x.notes.length;});}
+  function updateProjBtn(){
+    var p=projById(st.proj);
+    $('stBtn').textContent='Projekt: '+(p?p.name:'brez imena')+(isDirty()?' \u2022':'');
+  }
   function fmt(ts){var d=new Date(ts); return d.toLocaleDateString('sl-SI')+' '+d.toLocaleTimeString('sl-SI',{hour:'2-digit',minute:'2-digit'});}
   function esc(t){return String(t).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
-  function renderSnaps(){
-    var a=snaps();
-    $('stList').innerHTML=a.length?a.map(function(x,i){
-      return '<div class="snap"><b>'+esc(x.name)+'</b><span class="d">'+fmt(x.ts)+'</span><button class="btn sm" type="button" data-act="load" data-i="'+i+'">Naloži</button><button class="btn sm" type="button" data-act="del" data-i="'+i+'" aria-label="Izbriši '+esc(x.name)+'">Briši</button></div>';
-    }).reverse().join(''):'<span class="muted">Ni shranjenih stanj.</span>';
+  function renderProjs(){
+    var a=projs().sort(function(x,y){return y.ts-x.ts;});
+    $('pList').innerHTML=a.length?a.map(function(x){
+      return '<div class="snap"><b>'+(x.id===st.proj?'\u25cf ':'')+esc(x.name)+'</b><span class="d">'+fmt(x.ts)+'</span><button class="btn sm" type="button" data-act="open" data-id="'+esc(x.id)+'" data-label="Odpri">Odpri</button><button class="btn sm" type="button" data-act="del" data-id="'+esc(x.id)+'" data-label="Briši" aria-label="Izbriši '+esc(x.name)+'">Briši</button></div>';
+    }).join(''):'<span class="muted">Ni shranjenih projektov.</span>';
   }
-  function btnFlash(id,txt,back){
-    var b=$(id); b.textContent=txt; setTimeout(function(){b.textContent=back;},1400);
+  function btnFlash(id,txt,back){var b=$(id); b.textContent=txt; setTimeout(function(){b.textContent=back;},1400);}
+  // two-step confirm for actions that can lose work
+  var armed=null, armT=null;
+  function guard(btn,need,fn){
+    var label=btn.dataset.label||btn.textContent;
+    if(!need){fn(); return;}
+    if(armed===btn){clearTimeout(armT); armed=null; btn.textContent=label; fn(); return;}
+    if(armed){armed.textContent=armed.dataset.label||armed.textContent;}
+    armed=btn; btn.dataset.label=label; btn.textContent='Prepričan?';
+    clearTimeout(armT); armT=setTimeout(function(){armed=null; btn.textContent=label;},3000);
+  }
+  function saveAs(){
+    var a=projs(), n=$('pName').value.trim()||('Projekt '+fmt(Date.now())), base=n, k=2;
+    while(a.some(function(p){return p.name===n;})) n=base+' ('+(k++)+')';
+    var p={id:String(Date.now()),name:n,ts:Date.now(),state:curState()};
+    a.push(p); putProjs(a.slice(-40)); st.proj=p.id; $('pName').value='';
+    render(); renderProjs(); btnFlash('pSaveAs','Shranjeno','Shrani kot');
+  }
+  function saveCur(){
+    var a=projs(), p=null; a.forEach(function(x){if(x.id===st.proj) p=x;});
+    if(!p){saveAs(); return;}
+    p.state=curState(); p.ts=Date.now(); putProjs(a);
+    render(); renderProjs(); btnFlash('pSave','Shranjeno','Shrani');
+  }
+  function openProj(id){
+    var p=projById(id);
+    if(p&&applyState(p.state)){st.proj=id; render(); renderProjs();}
   }
   $('ver').textContent='Bass Lab v'+VER;
   $('stBtn').addEventListener('click',function(){
     var open=$('stPanel').hidden; $('stPanel').hidden=!open;
     this.setAttribute('aria-expanded',String(open));
-    if(open) renderSnaps();
+    if(open) renderProjs();
   });
-  $('stSave').addEventListener('click',function(){
-    var a=snaps(), n=$('stName').value.trim()||fmt(Date.now());
-    a.push({name:n,ts:Date.now(),state:curState()});
-    putSnaps(a.slice(-30)); $('stName').value=''; renderSnaps(); btnFlash('stSave','Shranjeno','Shrani');
+  $('pSave').addEventListener('click',saveCur);
+  $('pSaveAs').addEventListener('click',saveAs);
+  $('pNew').addEventListener('click',function(){
+    guard(this,st.proj?isDirty():hasNotes(),function(){
+      st.sections=[{notes:[]}]; st.cur=0; st.sel=null; st.pos=null; st.feel=''; st.proj=null;
+      render(); renderProjs();
+    });
   });
-  $('stList').addEventListener('click',function(ev){
+  $('pList').addEventListener('click',function(ev){
     var b=ev.target.closest('button'); if(!b) return;
-    var a=snaps(), i=+b.dataset.i;
-    if(b.dataset.act==='load'&&a[i]){ if(applyState(a[i].state)) render(); }
-    else if(b.dataset.act==='del'){ a.splice(i,1); putSnaps(a); renderSnaps(); }
+    var id=b.dataset.id;
+    if(b.dataset.act==='open') guard(b,st.proj?isDirty():hasNotes(),function(){openProj(id);});
+    else if(b.dataset.act==='del') guard(b,true,function(){
+      putProjs(projs().filter(function(p){return p.id!==id;}));
+      if(st.proj===id) st.proj=null;
+      render(); renderProjs();
+    });
   });
-  $('stExp').addEventListener('click',function(){
+  $('pExp').addEventListener('click',function(){
     try{
-      var txt=JSON.stringify({app:'bass-lab',version:VER,state:curState()},null,1);
+      var p=projById(st.proj);
+      var txt=JSON.stringify({app:'bass-lab',version:VER,name:p?p.name:'',state:curState()},null,1);
       var url=URL.createObjectURL(new Blob([txt],{type:'application/json'})), a=document.createElement('a');
-      a.href=url; a.download='bass-lab-'+new Date().toISOString().slice(0,10)+'.json';
+      a.href=url; a.download=(p?p.name.replace(/[^\w\- ]+/g,'').trim()||'bass-lab':'bass-lab')+'.json';
       document.body.appendChild(a); a.click(); a.remove(); setTimeout(function(){URL.revokeObjectURL(url);},2000);
-      btnFlash('stExp','Izvoženo','Izvozi');
-    }catch(err){btnFlash('stExp','Napaka','Izvozi');}
+      btnFlash('pExp','Izvoženo','Izvozi');
+    }catch(err){btnFlash('pExp','Napaka','Izvozi');}
   });
-  $('stImp').addEventListener('click',function(){$('stFile').click();});
-  $('stFile').addEventListener('change',function(){
+  $('pImp').addEventListener('click',function(){$('pFile').click();});
+  $('pFile').addEventListener('change',function(){
     var f=this.files&&this.files[0], inp=this; if(!f) return;
     var r=new FileReader();
     r.onload=function(){
-      try{var d=JSON.parse(r.result); if(applyState(d&&d.state?d.state:d)){render(); btnFlash('stImp','Uvoženo','Uvozi');} else btnFlash('stImp','Napaka','Uvozi');}
-      catch(err){btnFlash('stImp','Napaka','Uvozi');}
+      try{
+        var d=JSON.parse(r.result);
+        if(applyState(d&&d.state?d.state:d)){st.proj=null; $('pName').value=(d&&d.name)||''; render(); renderProjs(); btnFlash('pImp','Uvoženo','Uvozi');}
+        else btnFlash('pImp','Napaka','Uvozi');
+      }catch(err){btnFlash('pImp','Napaka','Uvozi');}
       inp.value='';
     };
     r.readAsText(f);
