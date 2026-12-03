@@ -195,7 +195,7 @@ body{background:var(--bg);color:var(--ink);font:15px/1.4 var(--font-body);-webki
     {notes:[N(1,3),N(2,5),N(3,4),N(0,12)]}   // Cmaj7
   ]};
   var exp={all:false,part:false};
-  var VER='1.5', KEY='bass-lab-v2', SKEY='bass-lab-snaps';
+  var VER='1.6', KEY='bass-lab-v2', SKEY='bass-lab-snaps';
   function save(){try{localStorage.setItem(KEY,JSON.stringify({cur:st.cur,sel:st.sel,pos:st.pos,feel:st.feel,proj:st.proj,sections:st.sections}));}catch(err){}}
   function validSec(c){
     return c&&Array.isArray(c.notes)&&c.notes.every(function(n){return n&&n.s>=0&&n.s<4&&n.f>=0&&n.f<=NF;});
@@ -292,10 +292,11 @@ body{background:var(--bg);color:var(--ink);font:15px/1.4 var(--font-body);-webki
     if(all.length<2){gAll=[]; gPart=[];} else if(P.length<2) gPart=[];
     var sel=null, pool=gAll.concat(gPart);
     pool.forEach(function(c){if(c.id===st.sel) sel=c;});
-    if(!sel) sel=pool[0]||null;
+    // auto-pick only when the list is narrow enough to mean something; a tapped chip is always honoured
+    if(!sel&&pool.length<=15) sel=pool[0]||null;
     var multi=st.sections.filter(function(s){return s.notes.length;}).length>1;
     return {sec:sec,P:P,bass:bass,others:all.filter(function(p){return P.indexOf(p)<0;}),
-      gAll:gAll,gPart:gPart,sel:sel,selAll:!!(sel&&ids[sel.id]),multi:multi};
+      gAll:gAll,gPart:gPart,total:pool.length,sel:sel,selAll:!!(sel&&ids[sel.id]),multi:multi};
   }
   function autoPos(sec){
     var fr=sec.notes.map(function(n){return n.f;}).filter(function(f){return f>0;}).sort(function(a,b){return a-b;});
@@ -405,7 +406,9 @@ body{background:var(--bg);color:var(--ink);font:15px/1.4 var(--font-body);-webki
   function renderFit(A){
     var none=!A.sec.notes.length;
     $('feelRow').hidden=none; renderFeel(); renderInfo(A);
-    $('hint').hidden=none||!(A.P.length<2&&!A.gAll.length&&!A.gPart.length);
+    var h=$('hint'), wide=!A.sel&&A.total>15;
+    h.hidden=none||!(wide||(A.P.length<2&&!A.total));
+    h.textContent=wide?A.total+' lestvic ustreza. Dodaj še kakšno noto ali tapni lestvico.':'Ena nota ustreza skoraj vsem lestvicam. Izberi še kakšno noto.';
     var one=st.sections.length<2;
     $('grpAll').hidden=none; $('grpPart').hidden=none||one;
     $('glAll').textContent=one?'Lestvice, ki ustrezajo':'Vsi deli';
