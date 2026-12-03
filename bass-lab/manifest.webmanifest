@@ -1,7 +1,7 @@
 {
   "name": "Bass Lab",
   "short_name": "Bass Lab",
-  "description": "Izberi note, ki jih igraš v akordu, in dobi lestvice ter tabulaturo za solo.",
+  "description": "Lestvice in tabulatura za solo ter vaje ritma.",
   "id": "./",
   "start_url": "./",
   "scope": "./",

@@ -28,7 +28,7 @@
 [hidden]{display:none!important}
 html,body{margin:0}
 body{background:var(--bg);color:var(--ink);font:15px/1.5 var(--font-body);-webkit-tap-highlight-color:transparent}
-.wrap{max-width:980px;margin:0 auto;padding:calc(20px + env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) calc(48px + env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left));display:flex;flex-direction:column;gap:16px}
+.wrap{max-width:980px;margin:0 auto;padding:calc(20px + env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) calc(84px + env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left));display:flex;flex-direction:column;gap:16px}
 h1{font-size:22px;margin:0;font-weight:600;letter-spacing:-.01em;text-wrap:balance}
 h2{font-size:15px;margin:0 0 10px;font-weight:600;text-wrap:balance}
 .sub{margin:4px 0 0;color:var(--muted)}
@@ -83,11 +83,16 @@ h2{font-size:15px;margin:0 0 10px;font-weight:600;text-wrap:balance}
 .t-scale{color:var(--ink)}
 .status{min-height:20px;font-size:13px;color:var(--muted);margin-top:8px}
 .notes-line{font-size:13px;color:var(--muted);margin:0 0 10px}
+.tabs{position:fixed;left:0;right:0;bottom:0;z-index:5;display:flex;background:var(--surface);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
+.tabs button{flex:1;height:48px;border:0;background:none;color:var(--muted);font:inherit;font-weight:600;cursor:pointer}
+.tabs button[aria-selected="true"]{color:var(--accent);box-shadow:inset 0 2px 0 var(--accent)}
+#view-ritem{position:fixed;left:0;right:0;top:0;bottom:calc(49px + env(safe-area-inset-bottom))}
+#view-ritem iframe{width:100%;height:100%;border:0;display:block;background:var(--bg)}
 @media (prefers-reduced-motion: reduce){*{transition:none!important;animation:none!important}}
 </style>
 </head>
 <body>
-<main class="wrap">
+<main class="wrap" id="view-solo">
   <header>
     <h1>Bass Lab</h1>
     <p class="sub">4-strunski bas, standardna uglasitev (E A D G). Za vsak akord označi note, ki jih igraš, nato pritisni Naslednji akord. Telefon obrni v ležeči položaj. Zaznava akordov in predlogi lestvic so pravila, ne umetna inteligenca.</p>
@@ -142,6 +147,11 @@ h2{font-size:15px;margin:0 0 10px;font-weight:600;text-wrap:balance}
     </div>
   </section>
 </main>
+<div id="view-ritem" hidden><iframe id="rf" title="Ritem" allow="microphone"></iframe></div>
+<nav class="tabs" role="tablist" aria-label="Razdelki">
+  <button id="t-solo" role="tab" type="button" aria-selected="true">Solo</button>
+  <button id="t-ritem" role="tab" type="button" aria-selected="false">Ritem</button>
+</nav>
 
 <script>
 (function(){
@@ -437,8 +447,19 @@ h2{font-size:15px;margin:0 0 10px;font-weight:600;text-wrap:balance}
     }catch(err){s.textContent='Kopiranje je blokirano. Označi tabulaturo zgoraj in jo kopiraj ročno.';}
   });
 
+  function showTab(t){
+    var r=t==='ritem';
+    $('view-solo').hidden=r; $('view-ritem').hidden=!r;
+    $('t-solo').setAttribute('aria-selected',String(!r)); $('t-ritem').setAttribute('aria-selected',String(r));
+    if(r&&!$('rf').getAttribute('src')) $('rf').setAttribute('src','ritem.html');
+    try{localStorage.setItem('bass-lab-tab',t);}catch(err){}
+  }
+  $('t-solo').addEventListener('click',function(){showTab('solo');});
+  $('t-ritem').addEventListener('click',function(){showTab('ritem');});
+
   load();
   renderAll(true);
+  try{if(localStorage.getItem('bass-lab-tab')==='ritem') showTab('ritem');}catch(err){}
   if('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(function(){});
 })();
 </script>

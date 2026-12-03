@@ -3,11 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#141715">
-<link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" href="icon-192.png">
-<link rel="apple-touch-icon" href="icon-192.png">
-<title>Ritem Tap</title>
+<title>Ritem</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;700&family=IBM+Plex+Mono:wght@400;600&display=swap">
 <style>
@@ -525,9 +521,6 @@ $('copy').onclick=async()=>{
   catch{const rg=document.createRange();rg.selectNodeContents($('out'));const s=getSelection();s.removeAllRanges();s.addRange(rg);$('note').textContent='označeno – kopiraj ročno';}
 };
 render();
-</script>
-<script>
-if('serviceWorker' in navigator) addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
 </script>
 </body>
 </html>
