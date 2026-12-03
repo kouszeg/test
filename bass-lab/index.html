@@ -66,6 +66,7 @@ body{background:var(--bg);color:var(--ink);font:15px/1.4 var(--font-body);-webki
 .nt.other text{fill:var(--muted)}
 .nt.now circle{fill:#fff;stroke:#fff}
 .nt.now text{fill:#111}
+.flavdot{fill:#ff7ab8;stroke:#0f1514;stroke-width:1.5;pointer-events:none}
 .nowring{fill:none;stroke:#fff;stroke-width:3;pointer-events:none}
 .grp{display:flex;flex-wrap:wrap;gap:6px 8px;align-items:center}
 .gl{font-size:12px;color:var(--muted);white-space:nowrap}
@@ -108,8 +109,10 @@ body{background:var(--bg);color:var(--ink);font:15px/1.4 var(--font-body);-webki
   <div class="bwrap" id="bw"><svg id="bd" class="board" viewBox="0 0 1320 222" role="group" aria-label="Vrat basa, tapni za izbiro not"></svg></div>
 
   <div id="fit" style="display:flex;flex-direction:column;gap:8px">
+    <div id="feelRow" class="grp" role="group" aria-label="Občutek" hidden></div>
     <div id="grpAll" class="grp" hidden><span class="gl"><i class="dot all"></i>Vsi deli</span><span id="gAll" class="chips"></span></div>
     <div id="grpPart" class="grp" hidden><span class="gl"><i class="dot part"></i>Samo trenutni del</span><span id="gPart" class="chips"></span></div>
+    <div id="info" class="muted" style="font-size:13px" hidden></div>
   </div>
 
   <div id="ctl" class="ctlrow">
@@ -151,26 +154,46 @@ body{background:var(--bg);color:var(--ink);font:15px/1.4 var(--font-body);-webki
   var TPL=[['',[0,4,7]],['m',[0,3,7]],['7',[0,4,7,10]],['maj7',[0,4,7,11]],['m7',[0,3,7,10]],['m7b5',[0,3,6,10]],
     ['dim',[0,3,6]],['dim7',[0,3,6,9]],['6',[0,4,7,9]],['m6',[0,3,7,9]],['sus4',[0,5,7]],['sus2',[0,2,7]],['aug',[0,4,8]],
     ['mMaj7',[0,3,7,11]],['5',[0,7]],['9',[0,4,7,10,2]],['maj9',[0,4,7,11,2]],['m9',[0,3,7,10,2]],['add9',[0,2,4,7]],
-    ['madd9',[0,2,3,7]],['7sus4',[0,5,7,10]]];
-  // order = preference when ranking equally good scales
+    ['madd9',[0,2,3,7]],['7sus4',[0,5,7,10]],['7(no3)',[0,7,10]],['maj7(no3)',[0,7,11]]];
+  // key: [name, intervals, feel tags, feel text, flavour notes (semitones above root), genres]; order = commonness when ranking
   var SC={
-    minpent:['Molova pentatonika',[0,3,5,7,10]],majpent:['Durova pentatonika',[0,2,4,7,9]],blues:['Blues',[0,3,5,6,7,10]],
-    dorian:['Dorska',[0,2,3,5,7,9,10]],aeolian:['Naravni mol',[0,2,3,5,7,8,10]],mixo:['Miksolidijska',[0,2,4,5,7,9,10]],
-    major:['Dur (jonska)',[0,2,4,5,7,9,11]],lydian:['Lidijska',[0,2,4,6,7,9,11]],phrygian:['Frigijska',[0,1,3,5,7,8,10]],
-    locrian:['Lokrijska',[0,1,3,5,6,8,10]],harmin:['Harmonični mol',[0,2,3,5,7,8,11]],melmin:['Melodični mol',[0,2,3,5,7,9,11]],
-    phrdom:['Frigijska dominanta',[0,1,4,5,7,8,10]],whole:['Celotonska',[0,2,4,6,8,10]],dimwh:['Zmanjšana (cel-pol)',[0,2,3,5,6,8,9,11]]};
+    minpent:['Molova pentatonika',[0,3,5,7,10],['blues','otozno'],'Surova, bluesovska, varna',[],'rock, blues'],
+    majpent:['Durova pentatonika',[0,2,4,7,9],['svetlo'],'Odprta, vesela, varna',[],'country, pop, rock'],
+    blues:['Blues',[0,3,5,6,7,10],['blues'],'Bluesovska z modro noto (b5)',[6],'blues, rock'],
+    dorian:['Dorska',[0,2,3,5,7,9,10],['otozno','jazz'],'Mol s tolažilnim dvigom',[9],'funk, soul, jazz, latino rock'],
+    aeolian:['Naravni mol (eolska)',[0,2,3,5,7,8,10],['otozno'],'Žalostna, resna, dramatična',[2,8],'rock, pop balade, metal'],
+    mixo:['Miksolidijska',[0,2,4,5,7,9,10],['blues','svetlo'],'Dur z bluesovskim robom',[10],'rock, funk, blues, keltska'],
+    major:['Dur (jonska)',[0,2,4,5,7,9,11],['svetlo'],'Svetla, razrešena, stabilna',[5],'pop, folk, himne, klasika'],
+    lydian:['Lidijska',[0,2,4,6,7,9,11],['svetlo','ambient'],'Lebdeča, sanjska, svetla',[6],'filmska glasba, prog, fusion'],
+    phrygian:['Frigijska',[0,1,3,5,7,8,10],['mracno','eksot'],'Temna, napeta, eksotičen mol',[1],'flamenko rock, metal'],
+    locrian:['Lokrijska',[0,1,3,5,6,8,10],['mracno'],'Nestabilna, brez trdnega doma (b5)',[1],'ekstremni metal, djent'],
+    melmin:['Melodični mol',[0,2,3,5,7,9,11],['jazz','otozno'],'Mol spodaj, dur zgoraj',[9],'jazz, fusion, film'],
+    harmin:['Harmonični mol',[0,2,3,5,7,8,11],['otozno','eksot'],'Dramatična, klasična napetost',[8],'klasika, neoklasični metal'],
+    lyddom:['Lidijska dominanta',[0,2,4,6,7,9,10],['jazz','svetlo'],'Svetla, a nemirna dominanta',[6],'jazz, fusion, funk'],
+    phrdom:['Frigijska dominanta',[0,1,4,5,7,8,10],['eksot'],'Eksotična, ognjena, bližnjevzhodna',[1,8],'flamenko, klezmer, metal'],
+    altered:['Alterirana',[0,1,3,4,6,8,10],['jazz','mracno'],'Napetost nad dominantnim septakordom',[1,4],'jazz, bebop, fusion'],
+    hunmin:['Madžarski mol',[0,2,3,6,7,8,11],['eksot','mracno'],'Temna, ciganska, zlovešča',[6],'ciganski folk, neoklasični metal'],
+    neapol:['Neapeljski mol',[0,1,3,5,7,8,11],['mracno','otozno'],'Temna, dramatična, operna',[1],'klasika, neoklasični metal'],
+    dimhw:['Zmanjšana (pol-cel)',[0,1,3,4,6,7,9,10],['jazz','mracno'],'Napeta, grozeča',[1,3,6,9],'jazz (7b9), metal, film'],
+    dblharm:['Dvojna harmonična',[0,1,4,5,7,8,11],['eksot'],'Zelo eksotična, okrašena',[1,8],'arabska, bizantinska, metal'],
+    whole:['Celotonska',[0,2,4,6,8,10],['ambient'],'Lebdeča, nedoločna',[],'impresionizem, film'],
+    inscale:['In (Japonska)',[0,1,5,7,8],['ambient','otozno','eksot'],'Redka, otožna',[1,5,8],'japonska tradicionalna, ambient'],
+    slendro:['Slendro (Java)',[0,2,5,7,9],['ambient'],'Lebdeča, ambientalna, gamelan',[2,5,9],'gamelan'],
+    chinese:['Kitajska pentatonika',[0,4,6,7,11],['eksot','svetlo'],'Svetla, oglata, eksotična',[6],'filmski »kitajski« zvok'],
+    enigm:['Enigmatska',[0,1,4,6,8,10,11],['eksot','mracno'],'Zelo čudna, skoraj atonalna',[1,6,9],'poznoromantika, avantgarda']};
+  var FEELS=[['svetlo','Svetlo'],['mracno','Mračno'],['otozno','Otožno'],['blues','Bluesovsko'],['eksot','Eksotično'],['jazz','Jazz'],['ambient','Ambient']];
   var KEYS=Object.keys(SC);
 
   function N(s,f){return {s:s,f:f};}
-  var st={cur:0,sel:null,pos:null,now:null,sections:[
+  var st={cur:0,sel:null,pos:null,now:null,feel:'',sections:[
     {notes:[N(0,5),N(1,3),N(2,2),N(2,5)]},   // Am7
     {notes:[N(1,5),N(2,4),N(2,7),N(3,5)]},   // D7
     {notes:[N(0,3),N(1,5),N(2,4),N(3,4)]},   // Gmaj7
     {notes:[N(1,3),N(2,5),N(3,4),N(0,12)]}   // Cmaj7
   ]};
   var exp={all:false,part:false};
-  var VER='1.1', KEY='bass-lab-v2', SKEY='bass-lab-snaps';
-  function save(){try{localStorage.setItem(KEY,JSON.stringify({cur:st.cur,sel:st.sel,pos:st.pos,sections:st.sections}));}catch(err){}}
+  var VER='1.2', KEY='bass-lab-v2', SKEY='bass-lab-snaps';
+  function save(){try{localStorage.setItem(KEY,JSON.stringify({cur:st.cur,sel:st.sel,pos:st.pos,feel:st.feel,sections:st.sections}));}catch(err){}}
   function validSec(c){
     return c&&Array.isArray(c.notes)&&c.notes.every(function(n){return n&&n.s>=0&&n.s<4&&n.f>=0&&n.f<=NF;});
   }
@@ -180,6 +203,7 @@ body{background:var(--bg);color:var(--ink);font:15px/1.4 var(--font-body);-webki
     st.cur=Math.min(Math.max(0,d.cur|0),st.sections.length-1);
     st.sel=typeof d.sel==='string'?d.sel:null;
     st.pos=(typeof d.pos==='number'&&d.pos>=0&&d.pos<=NF-4)?d.pos:null;
+    st.feel=FEELS.some(function(f){return f[0]===d.feel;})?d.feel:'';
     return true;
   }
   function load(){
@@ -246,8 +270,11 @@ body{background:var(--bg);color:var(--ink);font:15px/1.4 var(--font-body);-webki
     return out;
   }
   function rank(list,P,bass){
-    list.forEach(function(c){c.sc=(c.root===bass?0:(P.indexOf(c.root)>=0?1:2))*100+c.set.length;});
-    list.sort(function(a,b){return a.sc-b.sc||a.ki-b.ki||a.root-b.root;});
+    // relevance: root = lowest note first, then root among the notes; then how tightly the scale hugs the notes; then how common the scale is
+    list.forEach(function(c){
+      c.sc=(c.root===bass?0:(P.indexOf(c.root)>=0?1:2))*1000+Math.round((1-P.length/c.set.length)*100)+c.ki;
+    });
+    list.sort(function(a,b){return a.sc-b.sc||a.root-b.root;});
   }
   function analyse(){
     var sec=st.sections[st.cur], P=pcsOf(sec.notes), all=[];
@@ -256,7 +283,8 @@ body{background:var(--bg);color:var(--ink);font:15px/1.4 var(--font-body);-webki
     var Lcur=cand(P), Lall=cand(all), ids={};
     Lall.forEach(function(c){ids[c.id]=1;});
     rank(Lcur,P,bass);
-    var gAll=Lcur.filter(function(c){return ids[c.id];}), gPart=Lcur.filter(function(c){return !ids[c.id];});
+    function okF(c){return !st.feel||SC[c.key][2].indexOf(st.feel)>=0;}
+    var gAll=Lcur.filter(function(c){return ids[c.id]&&okF(c);}), gPart=Lcur.filter(function(c){return !ids[c.id]&&okF(c);});
     var sel=null, pool=gAll.concat(gPart);
     pool.forEach(function(c){if(c.id===st.sel) sel=c;});
     if(!sel) sel=pool[0]||null;
@@ -319,6 +347,7 @@ body{background:var(--bg);color:var(--ink);font:15px/1.4 var(--font-body);-webki
       h+='<circle class="ghost" cx="'+x+'" cy="'+y+'" r="15"/>';
       if(c){
         h+='<g class="nt '+c.cls+'"><circle cx="'+x+'" cy="'+y+'" r="15"/><text x="'+x+'" y="'+y+'">'+c.label+'</text></g>';
+        if(c.cls.indexOf('flav')>=0) h+='<circle class="flavdot" cx="'+(x+11)+'" cy="'+(y-11)+'" r="5"/>';
         if(c.cls.indexOf('now')>=0) h+='<circle class="nowring" cx="'+x+'" cy="'+y+'" r="19"/>';
       }
       h+='</g>';
@@ -342,6 +371,7 @@ body{background:var(--bg);color:var(--ink);font:15px/1.4 var(--font-body);-webki
       on:function(s,f){return A.sec.notes.some(function(n){return n.s===s&&n.f===f;});},
       cell:function(s,f){
         var pc=(BASE[s]+f)%12, label=nm(pc,fl), now=(st.now&&st.now.s===s&&st.now.f===f)?' now':'';
+        if(sel&&SC[sel.key][4].indexOf((pc-sel.root+12)%12)>=0) now+=' flav';
         if(A.sec.notes.some(function(n){return n.s===s&&n.f===f;})) return {cls:((sel&&pc===sel.root)?'root':'tone')+now,label:label};
         if(sel&&sel.set.indexOf(pc)>=0) return {cls:'scale '+(A.selAll?'all':'part')+now,label:label};
         if(A.others.indexOf(pc)>=0) return {cls:'other'+now,label:label};
@@ -357,10 +387,21 @@ body{background:var(--bg);color:var(--ink);font:15px/1.4 var(--font-body);-webki
     if(list.length>8) h+='<button class="chip sm more" type="button" data-more="'+g+'">'+(exp[g]?'manj':'+'+(list.length-8))+'</button>';
     return h;
   }
+  function renderFeel(){
+    $('feelRow').innerHTML='<span class="gl">Občutek</span>'+[['','Vse']].concat(FEELS).map(function(f){
+      return '<button class="chip sm" type="button" data-feel="'+f[0]+'" aria-pressed="'+(st.feel===f[0])+'">'+f[1]+'</button>';
+    }).join('');
+  }
+  function renderInfo(A){
+    var el=$('info'); el.hidden=!A.sel; if(!A.sel) return;
+    var c=A.sel, d=SC[c.key], fl=flatOf(c.root);
+    el.innerHTML='<b>'+nm(c.root,fl)+' '+d[0]+'</b>: '+d[3]+(d[4].length?' · okus: '+d[4].map(function(i){return nm(c.root+i,fl);}).join(' ')+' (roza pika)':'')+' · '+d[5];
+  }
   function renderFit(A){
     var none=!A.sec.notes.length;
+    $('feelRow').hidden=none; renderFeel(); renderInfo(A);
     $('grpAll').hidden=none; $('grpPart').hidden=none;
-    $('gAll').innerHTML=groupHtml(A.gAll,A.sel,'all','all',A.multi?'ni skupne lestvice':'–');
+    $('gAll').innerHTML=groupHtml(A.gAll,A.sel,'all','all',A.multi&&!st.feel?'ni skupne lestvice':'–');
     $('gPart').innerHTML=groupHtml(A.gPart,A.sel,'part','part','–');
   }
   function renderCtl(A){
@@ -450,6 +491,7 @@ body{background:var(--bg);color:var(--ink);font:15px/1.4 var(--font-body);-webki
   $('fit').addEventListener('click',function(ev){
     var b=ev.target.closest('.chip'); if(!b) return;
     if(b.dataset.more){exp[b.dataset.more]=!exp[b.dataset.more]; render(); return;}
+    if(b.dataset.feel!==undefined){st.feel=b.dataset.feel; render(); return;}
     st.sel=b.dataset.id; render();
   });
   $('prevSec').addEventListener('click',function(){stepPart(-1);});
@@ -463,7 +505,7 @@ body{background:var(--bg);color:var(--ink);font:15px/1.4 var(--font-body);-webki
   $('pos').addEventListener('input',function(){st.pos=+this.value; render();});
   $('auto').addEventListener('click',function(){st.pos=null; render();});
 
-  /* ---------- voice commands (Web Speech API, Slovenian) ---------- */
+  /* ---------- voice commands (Web Speech API, Slovenian): one command per tap, no restart loop ---------- */
   var SR=window.SpeechRecognition||window.webkitSpeechRecognition, rec=null, voiceOn=false, flashT=null;
   function voiceLabel(txt){
     var b=$('voice'); b.textContent=txt||'Glas';
@@ -471,40 +513,37 @@ body{background:var(--bg);color:var(--ink);font:15px/1.4 var(--font-body);-webki
   }
   function flash(txt){
     voiceLabel('Glas: '+txt);
-    clearTimeout(flashT); flashT=setTimeout(function(){voiceLabel('Glas');},1200);
+    clearTimeout(flashT); flashT=setTimeout(function(){flashT=null; voiceLabel('Glas');},1200);
   }
   function handleSpeech(t){
     t=(t||'').toLowerCase();
     if(/stop|ustavi|dovolj/.test(t)){ if(player){stopPlay(); render();} flash('stop'); }
-    else if(/predvajaj|igraj|play/.test(t)){ startPlay(); flash('predvajaj'); }
     else if(/nasled|naprej|next/.test(t)){ stepPart(1); flash('naslednji'); }
     else if(/prej|nazaj|previous|back/.test(t)){ stepPart(-1); flash('prejšnji'); }
+    else flash('?');
   }
-  function startRec(){
-    if(!voiceOn) return;
+  function listenOnce(){
+    if(voiceOn){try{rec&&rec.abort();}catch(err){} return;}
     try{
-      rec=new SR(); rec.lang='sl-SI'; rec.continuous=true; rec.interimResults=false;
+      rec=new SR(); rec.lang='sl-SI'; rec.continuous=false; rec.interimResults=false; rec.maxAlternatives=3;
       rec.onresult=function(e){
-        for(var i=e.resultIndex;i<e.results.length;i++) if(e.results[i].isFinal) handleSpeech(e.results[i][0].transcript);
+        var r=e.results[e.results.length-1], t=''; for(var i=0;i<r.length;i++) t+=' '+r[i].transcript;
+        handleSpeech(t);
       };
       rec.onerror=function(e){
-        if(e.error==='not-allowed'||e.error==='service-not-allowed'){voiceOn=false; voiceLabel('Glas: ni dovoljenja');}
+        if(e.error==='not-allowed'||e.error==='service-not-allowed') flash('ni dovoljenja');
       };
-      rec.onend=function(){if(voiceOn) setTimeout(startRec,250);};
-      rec.start();
-    }catch(err){}
-  }
-  function setVoice(on){
-    voiceOn=on; voiceLabel('Glas');
-    if(on) startRec(); else{try{rec&&rec.stop();}catch(err){} rec=null;}
+      rec.onend=function(){voiceOn=false; if(!flashT) voiceLabel('Glas'); else $('voice').setAttribute('aria-pressed','false');};
+      voiceOn=true; voiceLabel('Glas: poslušam'); rec.start();
+    }catch(err){voiceOn=false; voiceLabel('Glas');}
   }
   if(!SR) $('voice').hidden=true;
-  else $('voice').addEventListener('click',function(){setVoice(!voiceOn);});
+  else $('voice').addEventListener('click',listenOnce);
 
   /* ---------- saved states ---------- */
   function snaps(){try{var a=JSON.parse(localStorage.getItem(SKEY)||'[]'); return Array.isArray(a)?a:[];}catch(err){return [];}}
   function putSnaps(a){try{localStorage.setItem(SKEY,JSON.stringify(a));}catch(err){}}
-  function curState(){return {cur:st.cur,sel:st.sel,pos:st.pos,sections:JSON.parse(JSON.stringify(st.sections))};}
+  function curState(){return {cur:st.cur,sel:st.sel,pos:st.pos,feel:st.feel,sections:JSON.parse(JSON.stringify(st.sections))};}
   function fmt(ts){var d=new Date(ts); return d.toLocaleDateString('sl-SI')+' '+d.toLocaleTimeString('sl-SI',{hour:'2-digit',minute:'2-digit'});}
   function esc(t){return String(t).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
   function renderSnaps(){
