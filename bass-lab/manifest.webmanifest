@@ -1,6 +1,6 @@
 {
-  "name": "Bass Solo",
-  "short_name": "Bass Solo",
+  "name": "Bass Lab",
+  "short_name": "Bass Lab",
   "description": "Izberi note, ki jih igraš v akordu, in dobi lestvice ter tabulaturo za solo.",
   "id": "./",
   "start_url": "./",

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
-<title>Bass Solo</title>
+<title>Bass Lab</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png">
 <meta name="theme-color" content="#eef1ef" media="(prefers-color-scheme: light)">
@@ -89,7 +89,7 @@ h2{font-size:15px;margin:0 0 10px;font-weight:600;text-wrap:balance}
 <body>
 <main class="wrap">
   <header>
-    <h1>Bass Solo</h1>
+    <h1>Bass Lab</h1>
     <p class="sub">4-strunski bas, standardna uglasitev (E A D G). Za vsak akord označi note, ki jih igraš, nato pritisni Naslednji akord. Telefon obrni v ležeči položaj. Zaznava akordov in predlogi lestvic so pravila, ne umetna inteligenca.</p>
   </header>
 
@@ -173,11 +173,11 @@ h2{font-size:15px;margin:0 0 10px;font-weight:600;text-wrap:balance}
     {notes:[N(0,3),N(1,5),N(2,4),N(3,4)],override:'',scale:null,pos:null},   // Gmaj7
     {notes:[N(1,3),N(2,5),N(3,4),N(0,12)],override:'',scale:null,pos:null}   // Cmaj7
   ]};
-  var KEY='bass-solo-v1';
+  var KEY='bass-lab-v1';
   function save(){try{localStorage.setItem(KEY,JSON.stringify({cur:st.cur,chords:st.chords}));}catch(err){}}
   function load(){
     try{
-      var d=JSON.parse(localStorage.getItem(KEY)||'null');
+      var d=JSON.parse(localStorage.getItem(KEY)||localStorage.getItem('bass-solo-v1')||'null');
       if(d&&Array.isArray(d.chords)&&d.chords.length){
         var ok=d.chords.every(function(c){
           return c&&Array.isArray(c.notes)&&typeof c.override==='string'&&
