@@ -332,5 +332,35 @@
    "gemini-3.8-flash-tts"
   ],
   "eq": 2
+ },
+ "2026-12-04-pogovor-2-poslusanje": {
+  "h": "7a19ae0f8736",
+  "d": 408,
+  "f": "ogg",
+  "v": "Algieba",
+  "m": [
+   "gemini-3.8-flash-tts"
+  ],
+  "eq": 2
+ },
+ "2026-12-04-pogovor-3-telo": {
+  "h": "5c3d6abd279a",
+  "d": 372,
+  "f": "ogg",
+  "v": "Algieba",
+  "m": [
+   "gemini-3.8-flash-tts"
+  ],
+  "eq": 2
+ },
+ "2026-12-04-pogovor-4-nesoglasje": {
+  "h": "28843349177d",
+  "d": 442,
+  "f": "ogg",
+  "v": "Algieba",
+  "m": [
+   "gemini-3.8-flash-tts"
+  ],
+  "eq": 2
  }
 }
