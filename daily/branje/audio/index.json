@@ -7,7 +7,7 @@
   "m": [
    "gemini-3.8-flash-tts"
   ],
-  "eq": 1
+  "eq": 2
  },
  "2026-11-23-tambora": {
   "h": "2573901769e6",
@@ -17,7 +17,7 @@
   "m": [
    "gemini-3.8-flash-tts"
   ],
-  "eq": 1
+  "eq": 2
  },
  "2026-11-23-vzdih": {
   "h": "9a448656195a",
@@ -27,7 +27,7 @@
   "m": [
    "gemini-3.8-flash-lite-tts"
   ],
-  "eq": 1
+  "eq": 2
  },
  "2026-11-23-spomin": {
   "h": "3117dca667b2",
@@ -38,7 +38,7 @@
    "gemini-3.8-flash-lite-tts",
    "gemini-3.8-flash-tts"
   ],
-  "eq": 1
+  "eq": 2
  },
  "2026-11-23-kitajska": {
   "h": "5982206dea30",
@@ -49,7 +49,7 @@
    "gemini-3.8-flash-lite-tts",
    "gemini-3.8-flash-tts"
   ],
-  "eq": 1
+  "eq": 2
  },
  "2026-11-23-panamski-prekop": {
   "h": "47dd71ce8712",
@@ -59,7 +59,7 @@
   "m": [
    "gemini-3.8-flash-tts"
   ],
-  "eq": 1
+  "eq": 2
  },
  "2026-11-23-ptice-selivke": {
   "h": "247004810dd6",
@@ -69,7 +69,7 @@
   "m": [
    "gemini-3.8-flash-lite-tts"
   ],
-  "eq": 1
+  "eq": 2
  },
  "2026-11-23-broad-street": {
   "h": "492bdee20e1d",
@@ -79,7 +79,7 @@
   "m": [
    "gemini-3.8-flash-tts"
   ],
-  "eq": 1
+  "eq": 2
  },
  "2026-11-23-samonadzor": {
   "h": "833c9f040ba2",
@@ -89,7 +89,7 @@
   "m": [
    "gemini-3.8-flash-tts"
   ],
-  "eq": 1
+  "eq": 2
  },
  "2026-11-23-harrison": {
   "h": "287758c57a5b",
@@ -99,7 +99,7 @@
   "m": [
    "gemini-3.8-flash-tts"
   ],
-  "eq": 1
+  "eq": 2
  },
  "2026-11-23-semmelweis": {
   "h": "5846c136c417",
@@ -109,7 +109,7 @@
   "m": [
    "gemini-3.8-flash-tts"
   ],
-  "eq": 1
+  "eq": 2
  },
  "2026-11-23-gps": {
   "h": "5f9d94109a88",
@@ -120,7 +120,7 @@
    "gemini-3.8-flash-lite-tts",
    "gemini-3.8-flash-tts"
   ],
-  "eq": 1
+  "eq": 2
  },
  "2026-11-23-foucault": {
   "h": "5817e1b1bea9",
@@ -130,7 +130,7 @@
   "m": [
    "gemini-3.8-flash-lite-tts"
   ],
-  "eq": 1
+  "eq": 2
  },
  "2026-11-23-navade": {
   "h": "5f6456dc923e",
@@ -140,7 +140,7 @@
   "m": [
    "gemini-3.8-flash-lite-tts"
   ],
-  "eq": 1
+  "eq": 2
  },
  "2026-11-24-tonnetz": {
   "h": "9f04c2813c44",
@@ -150,7 +150,7 @@
   "m": [
    "gemini-3.8-flash-tts"
   ],
-  "eq": 1
+  "eq": 2
  },
  "2026-11-24-ingver": {
   "h": "ac773549921e",
@@ -160,7 +160,7 @@
   "m": [
    "gemini-3.8-flash-lite-tts"
   ],
-  "eq": 1
+  "eq": 2
  },
  "2026-11-23-10000-ur": {
   "h": "67548c79c5bf",
@@ -170,7 +170,7 @@
   "m": [
    "gemini-3.8-flash-tts"
   ],
-  "eq": 1
+  "eq": 2
  },
  "2026-11-23-indukcija": {
   "h": "38cee6969365",
@@ -180,7 +180,7 @@
   "m": [
    "gemini-3.8-flash-tts"
   ],
-  "eq": 1
+  "eq": 2
  },
  "2026-11-23-karantena": {
   "h": "befd434d065a",
@@ -190,7 +190,7 @@
   "m": [
    "gemini-3.8-flash-tts"
   ],
-  "eq": 1
+  "eq": 2
  },
  "2026-11-23-ostrom": {
   "h": "a2879c7e1aa0",
@@ -200,7 +200,7 @@
   "m": [
    "gemini-3.8-flash-tts"
   ],
-  "eq": 1
+  "eq": 2
  },
  "2026-11-23-tramvaj": {
   "h": "bd92ffe35951",
@@ -211,7 +211,7 @@
    "gemini-3.8-flash-lite-tts",
    "gemini-3.8-flash-tts"
   ],
-  "eq": 1
+  "eq": 2
  },
  "2026-11-23-tulipani": {
   "h": "d5e81dcd9077",
@@ -221,7 +221,7 @@
   "m": [
    "gemini-3.8-flash-lite-tts"
   ],
-  "eq": 1
+  "eq": 2
  },
  "2026-11-26-kitajska-1-prvi-cesar": {
   "h": "0ecc4df29114",
@@ -231,7 +231,7 @@
   "m": [
    "gemini-3.8-flash-tts"
   ],
-  "eq": 1
+  "eq": 2
  },
  "2026-11-26-kitajska-2-filozofi": {
   "h": "fd111dd021a0",
@@ -241,7 +241,7 @@
   "m": [
    "gemini-3.8-flash-tts"
   ],
-  "eq": 1
+  "eq": 2
  },
  "2026-11-26-kitajska-3-izpiti": {
   "h": "eb203b669dd5",
@@ -251,7 +251,7 @@
   "m": [
    "gemini-3.8-flash-tts"
   ],
-  "eq": 1
+  "eq": 2
  },
  "2026-11-26-kitajska-4-izumi": {
   "h": "940f677c7513",
@@ -261,7 +261,7 @@
   "m": [
    "gemini-3.8-flash-tts"
   ],
-  "eq": 1
+  "eq": 2
  },
  "2026-11-26-kitajska-5-dvajseto-stoletje": {
   "h": "6fa8e4d4442c",
@@ -271,7 +271,7 @@
   "m": [
    "gemini-3.8-flash-lite-tts"
   ],
-  "eq": 1
+  "eq": 2
  },
  "2026-11-27-meditacija": {
   "h": "67cc9392beac",
@@ -281,7 +281,7 @@
   "m": [
    "gemini-3.8-flash-tts"
   ],
-  "eq": 1
+  "eq": 2
  },
  "2026-12-01-meditacija-2-zgodovina": {
   "h": "36cf26b28d4e",
@@ -291,7 +291,7 @@
   "m": [
    "gemini-3.8-flash-tts"
   ],
-  "eq": 1
+  "eq": 2
  },
  "2026-12-01-meditacija-3-praksa": {
   "h": "4b75dac75983",
@@ -301,7 +301,7 @@
   "m": [
    "gemini-3.8-flash-tts"
   ],
-  "eq": 1
+  "eq": 2
  },
  "2026-12-01-meditacija-4-mozgani": {
   "h": "b8827c4087fd",
@@ -311,7 +311,7 @@
   "m": [
    "gemini-3.8-flash-tts"
   ],
-  "eq": 1
+  "eq": 2
  },
  "2026-12-01-meditacija-5-prijaznost": {
   "h": "89c057f0aab5",
@@ -321,7 +321,7 @@
   "m": [
    "gemini-3.8-flash-tts"
   ],
-  "eq": 1
+  "eq": 2
  },
  "2026-12-04-pogovor": {
   "h": "af0bc541b622",
@@ -331,6 +331,6 @@
   "m": [
    "gemini-3.8-flash-tts"
   ],
-  "eq": 1
+  "eq": 2
  }
 }
