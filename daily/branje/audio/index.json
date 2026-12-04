@@ -322,5 +322,15 @@
    "gemini-3.8-flash-tts"
   ],
   "eq": 1
+ },
+ "2026-12-04-pogovor": {
+  "h": "af0bc541b622",
+  "d": 565,
+  "f": "ogg",
+  "v": "Algieba",
+  "m": [
+   "gemini-3.8-flash-tts"
+  ],
+  "eq": 1
  }
 }
