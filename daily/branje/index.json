@@ -1,12 +1,50 @@
 [
  {
+  "id": "2026-12-04-pogovor-2-poslusanje",
+  "title": "Poslušati, da razumeš",
+  "sub": "Zakaj dober poslušalec spremeni tudi to, kar sogovornik misli – in kako to poslušanje izgleda v praksi",
+  "area": "Psihologija",
+  "date": "2026-12-04",
+  "type": "story",
+  "series": "Pogovor",
+  "part": 2,
+  "words": 793,
+  "min": 5
+ },
+ {
+  "id": "2026-12-04-pogovor-3-telo",
+  "title": "Mit o 93 odstotkih",
+  "sub": "Zakaj ni res, da je komunikacija večinoma neverbalna, in zakaj nas drugi opazijo veliko manj, kot mislimo",
+  "area": "Psihologija",
+  "date": "2026-12-04",
+  "type": "story",
+  "series": "Pogovor",
+  "part": 3,
+  "words": 804,
+  "min": 5
+ },
+ {
+  "id": "2026-12-04-pogovor-4-nesoglasje",
+  "title": "Pogovor z nekom, ki misli drugače",
+  "sub": "Ali dejstva spreminjajo mnenja, kako zveni sogovornik, ki je pripravljen poslušati, in desetminutni pogovor, ki je zdržal tri mesece",
+  "area": "Psihologija",
+  "date": "2026-12-04",
+  "type": "story",
+  "series": "Pogovor",
+  "part": 4,
+  "words": 926,
+  "min": 6
+ },
+ {
   "id": "2026-12-04-pogovor",
   "title": "Kako se pogovarjati",
   "sub": "Kaj o vsakdanjem pogovoru odkrivajo raziskave – od dvesto milisekund tišine do vprašanj, ki ljudi zbližajo",
   "area": "Psihologija",
   "date": "2026-12-04",
   "type": "story",
-  "words": 1177,
+  "series": "Pogovor",
+  "part": 1,
+  "words": 1109,
   "min": 7
  },
  {
