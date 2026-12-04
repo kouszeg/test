@@ -137,7 +137,10 @@ def synth(text):
 OPUS = ['-c:a', 'libopus', '-b:a', '16k', '-application', 'voip']   # speech: ~0.12 MB per minute (16k = no audible loss vs 24k on headphones)
 
 
-EQ = 'highpass=f=100,equalizer=f=200:t=q:w=1:g=-8,equalizer=f=3000:t=q:w=1.5:g=2'   # less bass, a bit more clarity (chosen by ear)
+BASE_EQ = 'highpass=f=100,equalizer=f=200:t=q:w=1:g=-8,equalizer=f=3000:t=q:w=1.5:g=2'   # less bass, a bit more clarity (chosen by ear)
+LOUD = 'loudnorm=I=-16:TP=-2:LRA=11'   # raw TTS is ~-24 LUFS; -16 = usual podcast/speech level
+EQ = BASE_EQ + ',' + LOUD
+EQV = 2   # index 'eq' level: 1 = EQ, 2 = EQ + loudness
 
 
 def to_audio(pcm, path):
@@ -270,7 +273,7 @@ def stories(only=None):
                     rel['delete'].append(f)
                 os.remove(os.path.join(PD, f))
         rel['upload'] = [x for x in rel['upload'] if os.path.exists(x)] + [out]
-        idx[sid] = {'h': h, 'd': mp3_len(out), 'f': 'ogg', 'v': VOICE, 'm': sorted(set(models)), 'eq': 1}
+        idx[sid] = {'h': h, 'd': mp3_len(out), 'f': 'ogg', 'v': VOICE, 'm': sorted(set(models)), 'eq': EQV}
         json.dump(idx, open(ip, 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
         done += 1
         print(f'  -> {out} {idx[sid]["d"]} s')
@@ -294,11 +297,11 @@ def eqfix():
     up = []
     for sid, a in idx.items():
         f = os.path.join(src, sid + '.ogg')
-        if a.get('eq') or not os.path.exists(f):
+        if (a.get('eq') or 0) >= EQV or not os.path.exists(f):
             continue
         out = os.path.join(AD, sid + '.ogg')
-        subprocess.run(['ffmpeg', '-loglevel', 'error', '-y', '-i', f, '-af', EQ, *OPUS, out], check=True)
-        a['eq'] = 1
+        subprocess.run(['ffmpeg', '-loglevel', 'error', '-y', '-i', f, '-af', LOUD if a.get('eq') else EQ, *OPUS, out], check=True)
+        a['eq'] = EQV
         up.append(out)
         print('eq', sid)
     json.dump(idx, open(ip, 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
