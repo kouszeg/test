@@ -198,7 +198,7 @@ body{background:var(--bg);color:var(--ink);font:15px/1.4 var(--font-body);-webki
     {notes:[N(1,3),N(2,5),N(3,4),N(0,12)]}   // Cmaj7
   ]};
   var exp={all:false,part:false};
-  var VER='1.8', KEY='bass-lab-v2', SKEY='bass-lab-snaps';
+  var VER='1.9', KEY='bass-lab-v2', SKEY='bass-lab-snaps';
   function save(){try{localStorage.setItem(KEY,JSON.stringify({cur:st.cur,sel:st.sel,pos:st.pos,feel:st.feel,proj:st.proj,sections:st.sections}));}catch(err){}}
   function validSec(c){
     return c&&Array.isArray(c.notes)&&c.notes.every(function(n){return n&&n.s>=0&&n.s<4&&n.f>=0&&n.f<=NF;});
@@ -378,7 +378,8 @@ body{background:var(--bg);color:var(--ink);font:15px/1.4 var(--font-body);-webki
     var i=(pc-ref+12)%12; return i===0?'1':IVN[i];
   }
   function renderBoard(A){
-    var sel=A.sel, fl=sel?flatOf(sel.root):false, start=startOf(A), ref=sel?sel.root:A.bass;
+    // interval mode: no scale drawing, only the picked notes, labelled relative to the lowest note
+    var sel=ivlOn?null:A.sel, fl=sel?flatOf(sel.root):false, start=startOf(A), ref=ivlOn?A.bass:(sel?sel.root:A.bass);
     board($('bd'),{band:sel?start:null,
       on:function(s,f){return A.sec.notes.some(function(n){return n.s===s&&n.f===f;});},
       cell:function(s,f){
