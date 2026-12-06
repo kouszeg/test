@@ -21,12 +21,14 @@
 [hidden]{display:none!important}
 html,body{margin:0}
 body{background:var(--bg);color:var(--ink);font:15px/1.4 var(--font-body);-webkit-tap-highlight-color:transparent}
-.wrap{max-width:1400px;margin:0 auto;padding:calc(10px + env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) calc(70px + env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left));display:flex;flex-direction:column;gap:10px}
+.wrap{max-width:1400px;margin:0 auto;padding:calc(6px + env(safe-area-inset-top)) max(10px,env(safe-area-inset-right)) calc(56px + env(safe-area-inset-bottom)) max(10px,env(safe-area-inset-left));display:flex;flex-direction:column;gap:6px}
 .muted{color:var(--muted)}
 .secbar{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;justify-content:space-between}
 .chips{display:flex;flex-wrap:wrap;gap:6px}
 .chip{border:1px solid var(--line);background:var(--surface);color:var(--ink);padding:6px 12px;border-radius:999px;font:inherit;cursor:pointer}
-.chip.sm{padding:4px 10px;font-size:14px}
+.chip.sm{padding:3px 9px;font-size:13px}
+#feelRow{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}
+#feelRow .chip{flex:none}
 .chip:hover{border-color:var(--accent)}
 .chip[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
 .chip .num{font-family:var(--font-mono);font-size:12px;opacity:.7;margin-right:6px}
@@ -35,7 +37,7 @@ body{background:var(--bg);color:var(--ink);font:15px/1.4 var(--font-body);-webki
 .chip.part[aria-pressed="true"]{background:var(--tone);color:var(--tone-ink);border-style:solid}
 .chip.more{border-style:dotted;color:var(--muted)}
 .secact{display:flex;flex-wrap:wrap;gap:6px}
-.btn{border:1px solid var(--line);background:var(--surface);color:var(--ink);padding:6px 12px;border-radius:8px;font:inherit;font-weight:500;cursor:pointer}
+.btn{border:1px solid var(--line);background:var(--surface);color:var(--ink);padding:5px 10px;border-radius:8px;font:inherit;font-weight:500;cursor:pointer}
 .btn:hover:not(:disabled){border-color:var(--accent)}
 .btn:disabled{opacity:.45;cursor:default}
 .btn.primary,.btn[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
@@ -43,7 +45,7 @@ body{background:var(--bg);color:var(--ink);font:15px/1.4 var(--font-body);-webki
 .bwrap{overflow-x:auto;-webkit-overflow-scrolling:touch;cursor:grab;user-select:none;-webkit-user-select:none;border-radius:8px}
 .scl{position:absolute;top:50%;transform:translateY(-50%);z-index:2;padding:10px 12px;font-size:22px;line-height:1;opacity:.8}
 .bwrap.drag{cursor:grabbing}
-.board{width:100%;min-width:1320px;height:auto;display:block}
+.board{width:100%;min-width:1040px;height:auto;display:block}
 .board text{font-family:var(--font-mono);font-weight:600}
 .bd-bg{fill:var(--board)}
 .bd-fret{stroke:var(--fret);stroke-width:1.5}
@@ -81,9 +83,9 @@ body{background:var(--bg);color:var(--ink);font:15px/1.4 var(--font-body);-webki
 .ctlrow input[type=range]{width:150px;accent-color:var(--accent)}
 .pos{font-family:var(--font-mono);font-size:13px;min-width:92px}
 .tabs{position:fixed;left:0;right:0;bottom:0;z-index:5;display:flex;background:var(--surface);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
-.tabs button{flex:1;height:48px;border:0;background:none;color:var(--muted);font:inherit;font-weight:600;cursor:pointer}
+.tabs button{flex:1;height:42px;border:0;background:none;color:var(--muted);font:inherit;font-weight:600;cursor:pointer}
 .tabs button[aria-selected="true"]{color:var(--accent);box-shadow:inset 0 2px 0 var(--accent)}
-#view-ritem{position:fixed;left:0;right:0;top:0;bottom:calc(49px + env(safe-area-inset-bottom))}
+#view-ritem{position:fixed;left:0;right:0;top:0;bottom:calc(43px + env(safe-area-inset-bottom))}
 #view-ritem iframe{width:100%;height:100%;border:0;display:block;background:var(--bg)}
 .foot{display:flex;align-items:center;gap:12px;font-size:13px}
 .panel{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:12px;display:flex;flex-direction:column;gap:10px}
@@ -105,15 +107,17 @@ body{background:var(--bg);color:var(--ink);font:15px/1.4 var(--font-body);-webki
       <button id="add" class="btn primary" type="button">Nov del</button>
       <button id="clear" class="btn" type="button">Počisti</button>
       <button id="del" class="btn" type="button">Izbriši</button>
+      <button id="play" class="btn" type="button">Predvajaj</button>
       <button id="ivl" class="btn" type="button" aria-pressed="false">Intervali</button>
       <button id="voice" class="btn" type="button" aria-pressed="false">Glas</button>
+      <button id="stBtn" class="btn" type="button" aria-expanded="false">Projekt</button>
     </div>
   </div>
 
   <div style="position:relative"><button id="scL" class="btn scl" type="button" aria-label="Pomakni vrat levo" style="left:4px">&#8249;</button><button id="scR" class="btn scl" type="button" aria-label="Pomakni vrat desno" style="right:4px">&#8250;</button>
   <div class="bwrap" id="bw"><svg id="bd" class="board" viewBox="0 0 1320 258" role="group" aria-label="Vrat basa, tapni za izbiro not"></svg></div></div>
 
-  <div id="fit" style="display:flex;flex-direction:column;gap:8px">
+  <div id="fit" style="display:flex;flex-direction:column;gap:5px">
     <div id="feelRow" class="grp" role="group" aria-label="Občutek" hidden></div>
     <div id="grpAll" class="grp" hidden><span class="gl"><i class="dot all"></i><span id="glAll">Vsi deli</span></span><span id="gAll" class="chips"></span></div>
     <div id="grpPart" class="grp" hidden><span class="gl"><i class="dot part"></i>Samo trenutni del</span><span id="gPart" class="chips"></span></div>
@@ -121,15 +125,8 @@ body{background:var(--bg);color:var(--ink);font:15px/1.4 var(--font-body);-webki
     <div id="info" class="muted" style="font-size:13px" hidden></div>
   </div>
 
-  <div id="ctl" class="ctlrow">
-    <span id="posLab" class="pos"></span>
-    <button id="play" class="btn" type="button">Predvajaj</button>
-  </div>
-  <div class="foot">
-    <button id="stBtn" class="btn" type="button" aria-expanded="false">Projekt</button>
-    <span id="ver" class="muted"></span>
-  </div>
   <div id="stPanel" class="panel" hidden>
+    <span id="ver" class="muted" style="font-size:12px"></span>
     <div class="muted" style="font-size:13px">1. Vpiši ime. 2. »Shrani« prepiše trenutni projekt (ali ustvari novega), »Shrani kot« naredi kopijo. Spodaj: Odpri / Briši.</div>
     <div class="ctlrow">
       <button id="pSave" class="btn primary" type="button">Shrani</button>
@@ -206,7 +203,7 @@ body{background:var(--bg);color:var(--ink);font:15px/1.4 var(--font-body);-webki
     {notes:[N(1,3),N(2,5),N(3,4),N(0,12)]}   // Cmaj7
   ]};
   var exp={all:false,part:false};
-  var VER='1.13', KEY='bass-lab-v2', SKEY='bass-lab-snaps';
+  var VER='1.14', KEY='bass-lab-v2', SKEY='bass-lab-snaps';
   function save(){try{localStorage.setItem(KEY,JSON.stringify({cur:st.cur,sel:st.sel,pos:st.pos,feel:st.feel,proj:st.proj,sections:st.sections}));}catch(err){}}
   function validSec(c){
     return c&&Array.isArray(c.notes)&&c.notes.every(function(n){return n&&n.s>=0&&n.s<4&&n.f>=0&&n.f<=NF;});
@@ -282,10 +279,10 @@ body{background:var(--bg);color:var(--ink);font:15px/1.4 var(--font-body);-webki
     });
     return out;
   }
-  function rank(list,P,bass){
-    // relevance: root = lowest note first, then root among the notes; then how tightly the scale hugs the notes; then how common the scale is
+  function rank(list,P,bass,croot){
+    // relevance: chord root first, then lowest note, then root among the notes; then how tightly the scale hugs the notes; then how common the scale is
     list.forEach(function(c){
-      c.sc=(c.root===bass?0:(P.indexOf(c.root)>=0?1:2))*1000+Math.round((1-P.length/c.set.length)*100)+c.ki;
+      c.sc=(c.root===croot?0:(c.root===bass?1:(P.indexOf(c.root)>=0?2:3)))*1000+Math.round((1-P.length/c.set.length)*100)+c.ki;
     });
     list.sort(function(a,b){return a.sc-b.sc||a.root-b.root;});
   }
@@ -295,7 +292,7 @@ body{background:var(--bg);color:var(--ink);font:15px/1.4 var(--font-body);-webki
     var bass=bassPc(sec.notes);
     var Lcur=cand(P), Lall=cand(all), ids={};
     Lall.forEach(function(c){ids[c.id]=1;});
-    rank(Lcur,P,bass);
+    var ce=estimate(sec.notes); rank(Lcur,P,bass,ce&&!ce.single?ce.root:bass);
     // modes view: group by root (ranking order of roots), within a root go Ionian -> Locrian
     function modeSort(L){
       if(st.feel!=='modusi') return L;
@@ -429,7 +426,7 @@ body{background:var(--bg);color:var(--ink);font:15px/1.4 var(--font-body);-webki
   function renderInfo(A){
     var el=$('info'); el.hidden=!A.sel; if(!A.sel) return;
     var c=A.sel, d=SC[c.key], fl=flatOf(c.root);
-    el.innerHTML='<b>'+nm(c.root,fl)+' '+d[0]+'</b>: '+d[3]+(d[4].length?' · okus: '+d[4].map(function(i){return nm(c.root+i,fl);}).join(' ')+' (roza pika)':'')+' · '+d[5];
+    el.innerHTML='<b>'+nm(c.root,fl)+' '+d[0]+'</b> <span style="font-family:var(--font-mono)">'+d[1].map(function(i){return i?IVN[i]:'1';}).join(' ')+'</span> · '+d[3]+(d[4].length?' · okus: '+d[4].map(function(i){return nm(c.root+i,fl);}).join(' ')+' (roza pika)':'')+' · '+d[5];
   }
   function renderFit(A){
     var none=!A.sec.notes.length;
@@ -445,8 +442,7 @@ body{background:var(--bg);color:var(--ink);font:15px/1.4 var(--font-body);-webki
   }
   function renderCtl(A){
     var start=startOf(A);
-    $('ctl').hidden=!A.sel;
-    $('posLab').textContent='Predvaja polja '+start+'–'+(start+4);
+    $('play').disabled=!A.sel;
   }
   function render(){
     if(player) stopPlay();
@@ -543,7 +539,7 @@ body{background:var(--bg);color:var(--ink);font:15px/1.4 var(--font-body);-webki
       if(t) t.setAttribute('x',xs[0]+(xs[1]-xs[0])/2);
     }
     svg.addEventListener('pointerdown',function(e){
-      if(!e.target.classList||!e.target.classList.contains('bandh')) return;
+      if(e.pointerType==='touch'||!e.target.classList||!e.target.classList.contains('bandh')) return;
       var now=Date.now();
       if(now-lastTap<350){st.pos=null; lastTap=0; render(); return;}
       lastTap=now;
@@ -562,7 +558,22 @@ body{background:var(--bg);color:var(--ink);font:15px/1.4 var(--font-body);-webki
     }
     window.addEventListener('pointerup',end);
     window.addEventListener('pointercancel',end);
-    svg.addEventListener('touchmove',function(e){if(d&&e.cancelable) e.preventDefault();},{passive:false});
+    // touch: preventDefault on touchstart over the handle stops native pan/pinch for this gesture
+    var td=null;
+    svg.addEventListener('touchstart',function(e){
+      var t=e.target; if(!t.classList||!t.classList.contains('bandh')||e.touches.length!==1) return;
+      e.preventDefault();
+      var now=Date.now(); if(now-lastTap<350){st.pos=null; lastTap=0; render(); return;} lastTap=now;
+      var a0=startOf(analyse());
+      td={x:e.touches[0].clientX,a:a0,cur:a0,k:svg.getBoundingClientRect().width/W};
+    },{passive:false});
+    svg.addEventListener('touchmove',function(e){
+      if(!td) return; e.preventDefault();
+      var a=Math.max(0,Math.min(NF-4,td.a+Math.round((e.touches[0].clientX-td.x)/(FW*td.k))));
+      if(a!==td.cur){td.cur=a; place(a);}
+    },{passive:false});
+    function tend(){ if(!td) return; var a=td.cur,m=a!==td.a; td=null; if(m){st.pos=a; render();} }
+    svg.addEventListener('touchend',tend); svg.addEventListener('touchcancel',tend);
   })();
   $('secs').addEventListener('click',function(ev){
     var b=ev.target.closest('.chip'); if(!b) return;
@@ -596,23 +607,26 @@ body{background:var(--bg);color:var(--ink);font:15px/1.4 var(--font-body);-webki
   }
   function handleSpeech(t){
     t=(t||'').toLowerCase();
-    if(/stop|ustavi|dovolj/.test(t)){ if(player){stopPlay(); render();} flash('stop'); }
-    else if(/nasled|naprej|next/.test(t)){ stepPart(1); flash('naslednji'); }
-    else if(/prej|nazaj|previous|back/.test(t)){ stepPart(-1); flash('prejšnji'); }
+    if(/stop|ustavi|dovolj/.test(t)){ if(player){stopPlay(); render();} flash('stop'); return true; }
+    if(/nasled|naprej|dalje|next/.test(t)){ stepPart(1); flash('naslednji'); return true; }
+    if(/prej|nazaj|previous|back/.test(t)){ stepPart(-1); flash('prejšnji'); return true; }
+    return false;
   }
   function startRec(){
     if(!voiceOn) return;
     try{
-      rec=new SR(); rec.lang='sl-SI'; rec.continuous=true; rec.interimResults=false; rec.maxAlternatives=3;
+      rec=new SR(); rec.lang='sl-SI'; rec.continuous=true; rec.interimResults=true; var done={}; rec.maxAlternatives=3;
       rec.onresult=function(e){
         for(var i=e.resultIndex;i<e.results.length;i++){
-          if(!e.results[i].isFinal) continue;
           var t=''; for(var k=0;k<e.results[i].length;k++) t+=' '+e.results[i][k].transcript;
-          handleSpeech(t);
+          if(done[i]) continue;
+          if(handleSpeech(t)) done[i]=true;
+          else if(e.results[i].isFinal) flash('\u201c'+t.trim().slice(0,18)+'\u201d');
         }
       };
       rec.onerror=function(e){
         if(e.error==='not-allowed'||e.error==='service-not-allowed'){voiceOn=false; flash('ni dovoljenja');}
+        else if(e.error!=='no-speech'&&e.error!=='aborted') flash('napaka: '+e.error);
       };
       // browsers end a session after a while; restart, but slowly if sessions die immediately
       rec.onend=function(){if(voiceOn) setTimeout(startRec,Date.now()-recStart<1500?1500:300);};
