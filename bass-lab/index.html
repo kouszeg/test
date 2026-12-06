@@ -190,19 +190,20 @@ body{background:var(--bg);color:var(--ink);font:15px/1.4 var(--font-body);-webki
     chinese:['Kitajska pentatonika',[0,4,6,7,11],['eksot','svetlo'],'Svetla, oglata, eksotična',[6],'filmski »kitajski« zvok'],
     enigm:['Enigmatska',[0,1,4,6,8,10,11],['eksot','mracno'],'Zelo čudna, skoraj atonalna',[1,6,9],'poznoromantika, avantgarda']};
   var FEELS=[['svetlo','Svetlo'],['mracno','Mračno'],['otozno','Otožno'],['blues','Bluesovsko'],['eksot','Eksotično'],['jazz','Jazz'],['ambient','Ambient']];
+  function modeIdx(k){for(var i=0;i<MODES.length;i++) if(MODES[i][0]===k) return i; return -1;}
   var MODES=[['major','Jonski'],['dorian','Dorski'],['phrygian','Frigijski'],['lydian','Lidijski'],['mixo','Miksolidijski'],['aeolian','Eolski'],['locrian','Lokrijski']];
   var KEYS=Object.keys(SC);
 
   function N(s,f){return {s:s,f:f};}
-  var st={cur:0,sel:null,pos:null,now:null,feel:'',mode:'',proj:null,sections:[
+  var st={cur:0,sel:null,pos:null,now:null,feel:'',proj:null,sections:[
     {notes:[N(0,5),N(1,3),N(2,2),N(2,5)]},   // Am7
     {notes:[N(1,5),N(2,4),N(2,7),N(3,5)]},   // D7
     {notes:[N(0,3),N(1,5),N(2,4),N(3,4)]},   // Gmaj7
     {notes:[N(1,3),N(2,5),N(3,4),N(0,12)]}   // Cmaj7
   ]};
   var exp={all:false,part:false};
-  var VER='1.11', KEY='bass-lab-v2', SKEY='bass-lab-snaps';
-  function save(){try{localStorage.setItem(KEY,JSON.stringify({cur:st.cur,sel:st.sel,pos:st.pos,feel:st.feel,mode:st.mode,proj:st.proj,sections:st.sections}));}catch(err){}}
+  var VER='1.12', KEY='bass-lab-v2', SKEY='bass-lab-snaps';
+  function save(){try{localStorage.setItem(KEY,JSON.stringify({cur:st.cur,sel:st.sel,pos:st.pos,feel:st.feel,proj:st.proj,sections:st.sections}));}catch(err){}}
   function validSec(c){
     return c&&Array.isArray(c.notes)&&c.notes.every(function(n){return n&&n.s>=0&&n.s<4&&n.f>=0&&n.f<=NF;});
   }
@@ -213,7 +214,6 @@ body{background:var(--bg);color:var(--ink);font:15px/1.4 var(--font-body);-webki
     st.sel=typeof d.sel==='string'?d.sel:null;
     st.pos=(typeof d.pos==='number'&&d.pos>=0&&d.pos<=NF-4)?d.pos:null;
     st.feel=(d.feel==='modusi'||FEELS.some(function(f){return f[0]===d.feel;}))?d.feel:'';
-    st.mode=MODES.some(function(m){return m[0]===d.mode;})?d.mode:'';
     return true;
   }
   function load(){
@@ -292,13 +292,20 @@ body{background:var(--bg);color:var(--ink);font:15px/1.4 var(--font-body);-webki
     var Lcur=cand(P), Lall=cand(all), ids={};
     Lall.forEach(function(c){ids[c.id]=1;});
     rank(Lcur,P,bass);
+    // modes view: group by root (ranking order of roots), within a root go Ionian -> Locrian
+    function modeSort(L){
+      if(st.feel!=='modusi') return L;
+      var ro=[]; L.forEach(function(c){if(ro.indexOf(c.root)<0) ro.push(c.root);});
+      return L.slice().sort(function(a,b){return ro.indexOf(a.root)-ro.indexOf(b.root)||modeIdx(a.key)-modeIdx(b.key);});
+    }
     function okF(c){
       if(!st.feel) return true;
-      if(st.feel==='modusi') return st.mode?c.key===st.mode:MODES.some(function(m){return m[0]===c.key;});
+      if(st.feel==='modusi') return modeIdx(c.key)>=0;
       return SC[c.key][2].indexOf(st.feel)>=0;
     }
     var gAll,gPart; gAll=Lcur.filter(function(c){return ids[c.id]&&okF(c);});
     gPart=Lcur.filter(function(c){return !ids[c.id]&&okF(c);});
+    gAll=modeSort(gAll); gPart=modeSort(gPart);
     var sel=null, pool=gAll.concat(gPart);
     pool.forEach(function(c){if(c.id===st.sel) sel=c;});
     // auto-pick only when the list is narrow enough to mean something; a tapped chip is always honoured
@@ -413,7 +420,6 @@ body{background:var(--bg);color:var(--ink);font:15px/1.4 var(--font-body);-webki
   function renderFeel(){
     function ch(k,v,l,on){return '<button class="chip sm" type="button" data-'+k+'="'+v+'" aria-pressed="'+on+'">'+l+'</button>';}
     var h='<span class="gl">Filter</span>'+ch('feel','','Vse',st.feel==='')+FEELS.map(function(f){return ch('feel',f[0],f[1],st.feel===f[0]);}).join('')+ch('feel','modusi','Modusi',st.feel==='modusi');
-    if(st.feel==='modusi') h+='<span class="gl" style="flex-basis:100%"></span>'+ch('mode','','Vsi',st.mode==='')+MODES.map(function(m){return ch('mode',m[0],m[1],st.mode===m[0]);}).join('');
     $('feelRow').innerHTML=h;
   }
   function renderInfo(A){
@@ -561,8 +567,7 @@ body{background:var(--bg);color:var(--ink);font:15px/1.4 var(--font-body);-webki
   $('fit').addEventListener('click',function(ev){
     var b=ev.target.closest('.chip'); if(!b) return;
     if(b.dataset.more){exp[b.dataset.more]=!exp[b.dataset.more]; render(); return;}
-    if(b.dataset.feel!==undefined){st.feel=b.dataset.feel; st.mode=''; render(); return;}
-    if(b.dataset.mode!==undefined){st.mode=b.dataset.mode; render(); return;}
+    if(b.dataset.feel!==undefined){st.feel=b.dataset.feel; render(); return;}
     st.sel=b.dataset.id; render();
   });
   $('prevSec').addEventListener('click',function(){stepPart(-1);});
@@ -632,7 +637,7 @@ body{background:var(--bg);color:var(--ink);font:15px/1.4 var(--font-body);-webki
   }
   function putProjs(a){try{localStorage.setItem(SKEY,JSON.stringify(a));}catch(err){}}
   function projById(id){var r=null; if(id) projs().forEach(function(p){if(p.id===id) r=p;}); return r;}
-  function curState(){return {cur:st.cur,sel:st.sel,pos:st.pos,feel:st.feel,mode:st.mode,sections:JSON.parse(JSON.stringify(st.sections))};}
+  function curState(){return {cur:st.cur,sel:st.sel,pos:st.pos,feel:st.feel,sections:JSON.parse(JSON.stringify(st.sections))};}
   function isDirty(){var p=projById(st.proj); return p?JSON.stringify(p.state)!==JSON.stringify(curState()):false;}
   function hasNotes(){return st.sections.some(function(x){return x.notes.length;});}
   function updateProjBtn(){
@@ -686,7 +691,7 @@ body{background:var(--bg);color:var(--ink);font:15px/1.4 var(--font-body);-webki
   $('pSaveAs').addEventListener('click',saveAs);
   $('pNew').addEventListener('click',function(){
     guard(this,st.proj?isDirty():hasNotes(),function(){
-      st.sections=[{notes:[]}]; st.cur=0; st.sel=null; st.pos=null; st.feel=''; st.mode=''; st.proj=null; $('pName').value='';
+      st.sections=[{notes:[]}]; st.cur=0; st.sel=null; st.pos=null; st.feel=''; st.proj=null; $('pName').value='';
       render(); renderProjs();
     });
   });
