@@ -125,8 +125,19 @@ body{background:var(--bg);color:var(--ink);font:15px/1.4 var(--font-body);-webki
     <div id="hint" class="muted" style="font-size:13px" hidden></div>
   </div>
 
+  <div class="foot"><span id="ver" class="muted"></span><button id="helpBtn" class="btn sm" type="button" aria-expanded="false">Navodila</button></div>
+  <div id="help" class="panel" hidden style="font-size:14px">
+    <div><b>Note:</b> tapni polje na vratu. Vsak <i>del</i> je en akord ali odsek. Gumba ‹ › preklopita del (tudi tipke ←/→, PageUp/PageDown, pedal). Nov del, Počisti, Izbriši.</div>
+    <div><b>Ime dela:</b> če noti tvorijo akord, se izpiše akord (Am7, D7). Sicer najnižja nota in intervali (H 5 b7).</div>
+    <div><b>Lestvice:</b> tapni čip, da se nariše. »Vsi deli« pasujejo v vse dele, »Samo trenutni del« samo v trenutnega. Prve so lestvice s korenom akorda. Pri več kot 15 zadetkih dodaj noto.</div>
+    <div><b>Filter:</b> občutek (svetlo, mračno …) ali Modusi: samo modusi s korenom akorda. Razvrščanje: po številu malih intervalov (b2 b3 b6 b7) ali po svetlosti (od lidijske do lokrijske, sosednja se razlikujeta v eni noti).</div>
+    <div><b>Opis:</b> pod vratom: ime, intervali, občutek, roza pika = okus nota, žanri.</div>
+    <div><b>Rumeno okno:</b> polja, ki jih igra Predvajaj. Povleci ročaj »premakni«, grip ↔ spremeni širino, dvojni tap = samodejno. Gumba ‹ › ob robu premakneta vrat.</div>
+    <div><b>Intervali:</b> namesto imen not pokaže intervale od najnižje note dela, lestvice se ne rišejo.</div>
+    <div><b>Projekt:</b> vpiši ime, Shrani (prepiše) ali Shrani kot (kopija). Odpri, Briši, Izvozi/Uvozi (.json). Pika ob imenu = neshranjene spremembe.</div>
+    <div><b>Imena not:</b> H = B naravni, B = Bb. <b>Ritem:</b> zavihek spodaj.</div>
+  </div>
   <div id="stPanel" class="panel" hidden>
-    <span id="ver" class="muted" style="font-size:12px"></span>
     <div class="muted" style="font-size:13px">1. Vpiši ime. 2. »Shrani« prepiše trenutni projekt (ali ustvari novega), »Shrani kot« naredi kopijo. Spodaj: Odpri / Briši.</div>
     <div class="ctlrow">
       <button id="pSave" class="btn primary" type="button">Shrani</button>
@@ -193,7 +204,12 @@ body{background:var(--bg);color:var(--ink);font:15px/1.4 var(--font-body);-webki
     var iv=SC[k][1], n=0; iv.forEach(function(i){if(i===1||i===3||i===8||i===10||(i===6&&iv.indexOf(7)<0)) n++;});
     return n;
   }
-  function modeIdx(k){var j=MODES.map(function(m){return m[0];}).indexOf(k); return j<0?-1:smallCount(k)*10+j;}
+  var msort='small'; try{msort=localStorage.getItem('bass-lab-msort')==='bright'?'bright':'small';}catch(err){}
+  // 'small': by number of small intervals (ties Ionian..Locrian); 'bright': Lydian..Locrian, neighbours differ by one note
+  function modeIdx(k){
+    var j=MODES.map(function(m){return m[0];}).indexOf(k); if(j<0) return -1;
+    return msort==='bright'?BRIGHT.indexOf(k):smallCount(k)*10+j;
+  }
   function inModes(k){return BRIGHT.indexOf(k)>=0;}
   var MODES=[['major','Jonski'],['dorian','Dorski'],['phrygian','Frigijski'],['lydian','Lidijski'],['mixo','Miksolidijski'],['aeolian','Eolski'],['locrian','Lokrijski']];
   var KEYS=Object.keys(SC);
@@ -206,7 +222,7 @@ body{background:var(--bg);color:var(--ink);font:15px/1.4 var(--font-body);-webki
     {notes:[N(1,3),N(2,5),N(3,4),N(0,12)]}   // Cmaj7
   ]};
   var exp={all:false,part:false};
-  var VER='1.17', KEY='bass-lab-v2', SKEY='bass-lab-snaps';
+  var VER='1.18', KEY='bass-lab-v2', SKEY='bass-lab-snaps';
   function save(){try{localStorage.setItem(KEY,JSON.stringify({cur:st.cur,sel:st.sel,pos:st.pos,feel:st.feel,win:st.win,proj:st.proj,sections:st.sections}));}catch(err){}}
   function validSec(c){
     return c&&Array.isArray(c.notes)&&c.notes.every(function(n){return n&&n.s>=0&&n.s<4&&n.f>=0&&n.f<=NF;});
@@ -424,7 +440,7 @@ body{background:var(--bg);color:var(--ink);font:15px/1.4 var(--font-body);-webki
   }
   function renderFeel(){
     function ch(k,v,l,on){return '<button class="chip sm" type="button" data-'+k+'="'+v+'" aria-pressed="'+on+'">'+l+'</button>';}
-    var h='<span class="gl">Filter</span>'+ch('feel','','Vse',st.feel==='')+FEELS.map(function(f){return ch('feel',f[0],f[1],st.feel===f[0]);}).join('')+ch('feel','modusi','Modusi',st.feel==='modusi');
+    var h='<span class="gl">Filter</span>'+ch('feel','','Vse',st.feel==='')+FEELS.map(function(f){return ch('feel',f[0],f[1],st.feel===f[0]);}).join('')+ch('feel','modusi','Modusi',st.feel==='modusi')+(st.feel==='modusi'?ch('msort','small','Po malih int.',msort==='small')+ch('msort','bright','Po svetlosti',msort==='bright'):'');
     $('feelRow').innerHTML=h;
   }
   function renderInfo(A){
@@ -584,6 +600,7 @@ body{background:var(--bg);color:var(--ink);font:15px/1.4 var(--font-body);-webki
   $('fit').addEventListener('click',function(ev){
     var b=ev.target.closest('.chip'); if(!b) return;
     if(b.dataset.more){exp[b.dataset.more]=!exp[b.dataset.more]; render(); return;}
+    if(b.dataset.msort!==undefined){msort=b.dataset.msort; try{localStorage.setItem('bass-lab-msort',msort);}catch(err){} render(); return;}
     if(b.dataset.feel!==undefined){st.feel=b.dataset.feel; render(); return;}
     st.sel=b.dataset.id; render();
   });
@@ -658,6 +675,7 @@ body{background:var(--bg);color:var(--ink);font:15px/1.4 var(--font-body);-webki
     if(p&&applyState(p.state)){st.proj=id; render(); renderProjs();}
   }
   $('ver').textContent='Bass Lab v'+VER;
+  $('helpBtn').addEventListener('click',function(){var o=$('help').hidden; $('help').hidden=!o; this.setAttribute('aria-expanded',String(o));});
   $('stBtn').addEventListener('click',function(){
     var open=$('stPanel').hidden; $('stPanel').hidden=!open;
     this.setAttribute('aria-expanded',String(open));
