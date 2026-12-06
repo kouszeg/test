@@ -190,7 +190,11 @@ body{background:var(--bg);color:var(--ink);font:15px/1.4 var(--font-body);-webki
     chinese:['Kitajska pentatonika',[0,4,6,7,11],['eksot','svetlo'],'Svetla, oglata, eksotična',[6],'filmski »kitajski« zvok'],
     enigm:['Enigmatska',[0,1,4,6,8,10,11],['eksot','mracno'],'Zelo čudna, skoraj atonalna',[1,6,9],'poznoromantika, avantgarda']};
   var FEELS=[['svetlo','Svetlo'],['mracno','Mračno'],['otozno','Otožno'],['blues','Bluesovsko'],['eksot','Eksotično'],['jazz','Jazz'],['ambient','Ambient']];
-  function modeIdx(k){for(var i=0;i<MODES.length;i++) if(MODES[i][0]===k) return i; return -1;}
+  // brightness order: neighbours differ by exactly one note
+  var BRIGHT=['lydian','major','mixo','dorian','aeolian','phrygian','locrian'];
+  var brightOn=false; try{brightOn=localStorage.getItem('bass-lab-bright')==='1';}catch(err){}
+  function modeIdx(k){return (brightOn?BRIGHT:MODES.map(function(m){return m[0];})).indexOf(k);}
+  function inModes(k){return BRIGHT.indexOf(k)>=0;}
   var MODES=[['major','Jonski'],['dorian','Dorski'],['phrygian','Frigijski'],['lydian','Lidijski'],['mixo','Miksolidijski'],['aeolian','Eolski'],['locrian','Lokrijski']];
   var KEYS=Object.keys(SC);
 
@@ -202,7 +206,7 @@ body{background:var(--bg);color:var(--ink);font:15px/1.4 var(--font-body);-webki
     {notes:[N(1,3),N(2,5),N(3,4),N(0,12)]}   // Cmaj7
   ]};
   var exp={all:false,part:false};
-  var VER='1.12', KEY='bass-lab-v2', SKEY='bass-lab-snaps';
+  var VER='1.13', KEY='bass-lab-v2', SKEY='bass-lab-snaps';
   function save(){try{localStorage.setItem(KEY,JSON.stringify({cur:st.cur,sel:st.sel,pos:st.pos,feel:st.feel,proj:st.proj,sections:st.sections}));}catch(err){}}
   function validSec(c){
     return c&&Array.isArray(c.notes)&&c.notes.every(function(n){return n&&n.s>=0&&n.s<4&&n.f>=0&&n.f<=NF;});
@@ -300,7 +304,7 @@ body{background:var(--bg);color:var(--ink);font:15px/1.4 var(--font-body);-webki
     }
     function okF(c){
       if(!st.feel) return true;
-      if(st.feel==='modusi') return modeIdx(c.key)>=0;
+      if(st.feel==='modusi') return inModes(c.key);
       return SC[c.key][2].indexOf(st.feel)>=0;
     }
     var gAll,gPart; gAll=Lcur.filter(function(c){return ids[c.id]&&okF(c);});
@@ -419,7 +423,7 @@ body{background:var(--bg);color:var(--ink);font:15px/1.4 var(--font-body);-webki
   }
   function renderFeel(){
     function ch(k,v,l,on){return '<button class="chip sm" type="button" data-'+k+'="'+v+'" aria-pressed="'+on+'">'+l+'</button>';}
-    var h='<span class="gl">Filter</span>'+ch('feel','','Vse',st.feel==='')+FEELS.map(function(f){return ch('feel',f[0],f[1],st.feel===f[0]);}).join('')+ch('feel','modusi','Modusi',st.feel==='modusi');
+    var h='<span class="gl">Filter</span>'+ch('feel','','Vse',st.feel==='')+FEELS.map(function(f){return ch('feel',f[0],f[1],st.feel===f[0]);}).join('')+ch('feel','modusi','Modusi',st.feel==='modusi')+(st.feel==='modusi'?ch('bright','1','Po svetlosti',brightOn):'');
     $('feelRow').innerHTML=h;
   }
   function renderInfo(A){
@@ -567,6 +571,7 @@ body{background:var(--bg);color:var(--ink);font:15px/1.4 var(--font-body);-webki
   $('fit').addEventListener('click',function(ev){
     var b=ev.target.closest('.chip'); if(!b) return;
     if(b.dataset.more){exp[b.dataset.more]=!exp[b.dataset.more]; render(); return;}
+    if(b.dataset.bright!==undefined){brightOn=!brightOn; try{localStorage.setItem('bass-lab-bright',brightOn?'1':'0');}catch(err){} render(); return;}
     if(b.dataset.feel!==undefined){st.feel=b.dataset.feel; render(); return;}
     st.sel=b.dataset.id; render();
   });
