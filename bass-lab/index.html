@@ -56,7 +56,8 @@ body{background:var(--bg);color:var(--ink);font:15px/1.4 var(--font-body);-webki
 .bd-lab{fill:#b9b0a5;font-size:11px;text-anchor:middle;dominant-baseline:central}
 .band{fill:var(--band)}
 .bandh{fill:rgba(240,169,58,.5);cursor:grab;touch-action:none}
-.bandt{fill:var(--ink);font-size:13px;pointer-events:none}
+.bandg{fill:rgba(240,169,58,.9);cursor:ew-resize}
+.bandt{fill:var(--ink);font-size:15px;pointer-events:none}
 .hit{cursor:pointer;outline:none}
 .ghost{fill:none;stroke:var(--tone);stroke-dasharray:3 3;opacity:0}
 .hit:hover .ghost,.hit:focus-visible .ghost{opacity:.95}
@@ -109,20 +110,19 @@ body{background:var(--bg);color:var(--ink);font:15px/1.4 var(--font-body);-webki
       <button id="del" class="btn" type="button">Izbriši</button>
       <button id="play" class="btn" type="button">Predvajaj</button>
       <button id="ivl" class="btn" type="button" aria-pressed="false">Intervali</button>
-      <button id="voice" class="btn" type="button" aria-pressed="false">Glas</button>
       <button id="stBtn" class="btn" type="button" aria-expanded="false">Projekt</button>
     </div>
   </div>
 
   <div style="position:relative"><button id="scL" class="btn scl" type="button" aria-label="Pomakni vrat levo" style="left:4px">&#8249;</button><button id="scR" class="btn scl" type="button" aria-label="Pomakni vrat desno" style="right:4px">&#8250;</button>
-  <div class="bwrap" id="bw"><svg id="bd" class="board" viewBox="0 0 1320 258" role="group" aria-label="Vrat basa, tapni za izbiro not"></svg></div></div>
+  <div class="bwrap" id="bw"><svg id="bd" class="board" viewBox="0 0 1320 270" role="group" aria-label="Vrat basa, tapni za izbiro not"></svg></div></div>
 
+  <div id="info" class="muted" style="font-size:13px" hidden></div>
   <div id="fit" style="display:flex;flex-direction:column;gap:5px">
     <div id="feelRow" class="grp" role="group" aria-label="Občutek" hidden></div>
     <div id="grpAll" class="grp" hidden><span class="gl"><i class="dot all"></i><span id="glAll">Vsi deli</span></span><span id="gAll" class="chips"></span></div>
     <div id="grpPart" class="grp" hidden><span class="gl"><i class="dot part"></i>Samo trenutni del</span><span id="gPart" class="chips"></span></div>
     <div id="hint" class="muted" style="font-size:13px" hidden></div>
-    <div id="info" class="muted" style="font-size:13px" hidden></div>
   </div>
 
   <div id="stPanel" class="panel" hidden>
@@ -196,15 +196,15 @@ body{background:var(--bg);color:var(--ink);font:15px/1.4 var(--font-body);-webki
   var KEYS=Object.keys(SC);
 
   function N(s,f){return {s:s,f:f};}
-  var st={cur:0,sel:null,pos:null,now:null,feel:'',proj:null,sections:[
+  var st={cur:0,sel:null,pos:null,now:null,feel:'',win:5,proj:null,sections:[
     {notes:[N(0,5),N(1,3),N(2,2),N(2,5)]},   // Am7
     {notes:[N(1,5),N(2,4),N(2,7),N(3,5)]},   // D7
     {notes:[N(0,3),N(1,5),N(2,4),N(3,4)]},   // Gmaj7
     {notes:[N(1,3),N(2,5),N(3,4),N(0,12)]}   // Cmaj7
   ]};
   var exp={all:false,part:false};
-  var VER='1.14', KEY='bass-lab-v2', SKEY='bass-lab-snaps';
-  function save(){try{localStorage.setItem(KEY,JSON.stringify({cur:st.cur,sel:st.sel,pos:st.pos,feel:st.feel,proj:st.proj,sections:st.sections}));}catch(err){}}
+  var VER='1.15', KEY='bass-lab-v2', SKEY='bass-lab-snaps';
+  function save(){try{localStorage.setItem(KEY,JSON.stringify({cur:st.cur,sel:st.sel,pos:st.pos,feel:st.feel,win:st.win,proj:st.proj,sections:st.sections}));}catch(err){}}
   function validSec(c){
     return c&&Array.isArray(c.notes)&&c.notes.every(function(n){return n&&n.s>=0&&n.s<4&&n.f>=0&&n.f<=NF;});
   }
@@ -213,7 +213,8 @@ body{background:var(--bg);color:var(--ink);font:15px/1.4 var(--font-body);-webki
     st.sections=d.sections.map(function(s){return {notes:s.notes.map(function(n){return N(n.s,n.f);})};});
     st.cur=Math.min(Math.max(0,d.cur|0),st.sections.length-1);
     st.sel=typeof d.sel==='string'?d.sel:null;
-    st.pos=(typeof d.pos==='number'&&d.pos>=0&&d.pos<=NF-4)?d.pos:null;
+    st.win=(typeof d.win==='number'&&d.win>=2&&d.win<=10)?d.win|0:5;
+    st.pos=(typeof d.pos==='number'&&d.pos>=0&&d.pos<=NF-st.win+1)?d.pos:null;
     st.feel=(d.feel==='modusi'||FEELS.some(function(f){return f[0]===d.feel;}))?d.feel:'';
     return true;
   }
@@ -292,7 +293,7 @@ body{background:var(--bg);color:var(--ink);font:15px/1.4 var(--font-body);-webki
     var bass=bassPc(sec.notes);
     var Lcur=cand(P), Lall=cand(all), ids={};
     Lall.forEach(function(c){ids[c.id]=1;});
-    var ce=estimate(sec.notes); rank(Lcur,P,bass,ce&&!ce.single?ce.root:bass);
+    var ce=estimate(sec.notes), croot=ce&&!ce.single?ce.root:bass; rank(Lcur,P,bass,croot);
     // modes view: group by root (ranking order of roots), within a root go Ionian -> Locrian
     function modeSort(L){
       if(st.feel!=='modusi') return L;
@@ -301,7 +302,7 @@ body{background:var(--bg);color:var(--ink);font:15px/1.4 var(--font-body);-webki
     }
     function okF(c){
       if(!st.feel) return true;
-      if(st.feel==='modusi') return inModes(c.key);
+      if(st.feel==='modusi') return inModes(c.key)&&c.root===croot;
       return SC[c.key][2].indexOf(st.feel)>=0;
     }
     var gAll,gPart; gAll=Lcur.filter(function(c){return ids[c.id]&&okF(c);});
@@ -317,11 +318,11 @@ body{background:var(--bg);color:var(--ink);font:15px/1.4 var(--font-body);-webki
   }
   function autoPos(sec){
     var fr=sec.notes.map(function(n){return n.f;}).filter(function(f){return f>0;}).sort(function(a,b){return a-b;});
-    return fr.length?Math.min(NF-4,fr[0]):0;
+    return fr.length?Math.min(NF-st.win+1,fr[0]):0;
   }
   function runNotes(sel,start){
     var out=[];
-    for(var s=0;s<4;s++) for(var f=start;f<=start+4;f++){
+    for(var s=0;s<4;s++) for(var f=start;f<=start+st.win-1;f++){
       var m=BASE[s]+f; if(sel.set.indexOf(m%12)>=0) out.push({s:s,f:f,m:m});
     }
     out.sort(function(a,b){return a.m-b.m||a.s-b.s;});
@@ -347,12 +348,12 @@ body{background:var(--bg);color:var(--ink);font:15px/1.4 var(--font-body);-webki
   function sy(s){return 34+(3-s)*44;}
   function nx(f){return f===0?32:X0+(f-0.5)*FW;}
   function board(svg,o){
-    svg.setAttribute('viewBox','0 0 '+W+' 258');
+    svg.setAttribute('viewBox','0 0 '+W+' 270');
     var h='<rect class="bd-bg" x="2" y="8" width="'+(W-4)+'" height="184" rx="6"/>';
     if(o.band!=null){
-      var a=o.band, x1=a===0?2:X0+(a-1)*FW, x2=X0+(a+4)*FW;
+      var a=o.band, x1=a===0?2:X0+(a-1)*FW, x2=X0+(a+st.win-1)*FW;
       h+='<rect class="band" x="'+x1+'" y="8" width="'+(x2-x1)+'" height="184"/>';
-      o.handle='<rect class="bandh" x="'+x1+'" y="222" width="'+(x2-x1)+'" height="32" rx="8"/><text class="bandt" x="'+(x1+(x2-x1)/2)+'" y="243" text-anchor="middle">\u2039  premakni  \u203a</text>';
+      o.handle='<rect class="bandh" x="'+x1+'" y="220" width="'+(x2-x1)+'" height="46" rx="10"/><text class="bandt" x="'+(x1+(x2-x1-34)/2)+'" y="248" text-anchor="middle">\u2039  premakni  \u203a</text><rect class="bandg" x="'+(x2-38)+'" y="224" width="34" height="38" rx="8"/><text class="bandt" x="'+(x2-21)+'" y="248" text-anchor="middle">\u2194</text>';
     }
     [3,5,7,9,15,17,19,21].forEach(function(f){h+='<circle class="bd-inlay" cx="'+nx(f)+'" cy="100" r="7"/>';});
     [12,24].forEach(function(f){h+='<circle class="bd-inlay" cx="'+nx(f)+'" cy="56" r="7"/><circle class="bd-inlay" cx="'+nx(f)+'" cy="144" r="7"/>';});
@@ -382,7 +383,7 @@ body{background:var(--bg);color:var(--ink);font:15px/1.4 var(--font-body);-webki
   }
 
   /* ---------- rendering ---------- */
-  function startOf(A){return st.pos==null?autoPos(A.sec):st.pos;}
+  function startOf(A){return st.pos==null?autoPos(A.sec):Math.min(st.pos,NF-st.win+1);}
   function renderSections(){
     $('secs').innerHTML=st.sections.map(function(c,i){
       return '<button class="chip" type="button" data-i="'+i+'" aria-pressed="'+(i===st.cur)+'"><span class="num">'+(i+1)+'</span>'+secName(c)+'</button>';
@@ -512,7 +513,7 @@ body{background:var(--bg);color:var(--ink);font:15px/1.4 var(--font-body);-webki
   (function(){
     var w=$('bw'), down=false, moved=false, sx=0, sl=0;
     w.addEventListener('pointerdown',function(e){
-      if(e.pointerType==='touch'||(e.target.classList&&e.target.classList.contains('bandh'))) return;
+      if(e.pointerType==='touch'||(e.target.classList&&(e.target.classList.contains('bandh')||e.target.classList.contains('bandg')))) return;
       down=true; moved=false; sx=e.clientX; sl=w.scrollLeft;
     });
     window.addEventListener('pointermove',function(e){
@@ -528,52 +529,50 @@ body{background:var(--bg);color:var(--ink);font:15px/1.4 var(--font-body);-webki
     });
     w.addEventListener('click',function(e){if(moved){e.stopPropagation(); e.preventDefault();}},true);
   })();
-  // drag the yellow window along the neck by its handle (works with touch); double-tap resets to automatic
+  // yellow window: drag the bar to move it, drag the arrow grip to widen/narrow it; double-tap the bar = automatic position
   (function(){
     var svg=$('bd'), d=null, lastTap=0;
-    function bandX(a){var x1=a===0?2:X0+(a-1)*FW; return [x1,X0+(a+4)*FW];}
-    function place(a){
-      var xs=bandX(a), b=svg.querySelector('.band'), h=svg.querySelector('.bandh'), t=svg.querySelector('.bandt');
-      if(b){b.setAttribute('x',xs[0]); b.setAttribute('width',xs[1]-xs[0]);}
-      if(h){h.setAttribute('x',xs[0]); h.setAttribute('width',xs[1]-xs[0]);}
-      if(t) t.setAttribute('x',xs[0]+(xs[1]-xs[0])/2);
+    function place(a,win){
+      var x1=a===0?2:X0+(a-1)*FW, x2=X0+(a+win-1)*FW;
+      function set(sel,x,w){var e=svg.querySelector(sel); if(e){e.setAttribute('x',x); if(w!=null) e.setAttribute('width',w);}}
+      set('.band',x1,x2-x1); set('.bandh',x1,x2-x1); set('.bandg',x2-38);
+      var t=svg.querySelectorAll('.bandt'); if(t[0]) t[0].setAttribute('x',x1+(x2-x1-34)/2); if(t[1]) t[1].setAttribute('x',x2-21);
     }
-    svg.addEventListener('pointerdown',function(e){
-      if(e.pointerType==='touch'||!e.target.classList||!e.target.classList.contains('bandh')) return;
+    function begin(target,x){
+      var cl=target.classList; if(!cl) return false;
+      var g=cl.contains('bandg'); if(!g&&!cl.contains('bandh')) return false;
       var now=Date.now();
-      if(now-lastTap<350){st.pos=null; lastTap=0; render(); return;}
+      if(!g&&now-lastTap<350){st.pos=null; lastTap=0; render(); return true;}
       lastTap=now;
-      d={x:e.clientX,a:startOf(analyse()),cur:null,k:svg.getBoundingClientRect().width/W};
-      d.cur=d.a; e.preventDefault();
-    });
-    window.addEventListener('pointermove',function(e){
+      var a=startOf(analyse());
+      d={x:x,g:g,a:a,w:st.win,ca:a,cw:st.win,k:svg.getBoundingClientRect().width/W};
+      return true;
+    }
+    function move(x){
       if(!d) return;
-      var a=Math.max(0,Math.min(NF-4,d.a+Math.round((e.clientX-d.x)/(FW*d.k))));
-      if(a!==d.cur){d.cur=a; place(a);}
-    });
+      var n=Math.round((x-d.x)/(FW*d.k));
+      if(d.g){ d.cw=Math.max(2,Math.min(10,d.w+n)); d.ca=Math.min(d.a,NF-d.cw+1); }
+      else { d.ca=Math.max(0,Math.min(NF-d.w+1,d.a+n)); }
+      place(d.ca,d.cw);
+    }
     function end(){
       if(!d) return;
-      var a=d.cur, moved=a!==d.a; d=null;
-      if(moved){st.pos=a; render();}
+      var c=d; d=null;
+      if(c.ca!==c.a||c.cw!==c.w){st.win=c.cw; st.pos=c.ca; render();}
     }
-    window.addEventListener('pointerup',end);
-    window.addEventListener('pointercancel',end);
-    // touch: preventDefault on touchstart over the handle stops native pan/pinch for this gesture
-    var td=null;
+    svg.addEventListener('pointerdown',function(e){
+      if(e.pointerType==='touch') return;
+      if(begin(e.target,e.clientX)) e.preventDefault();
+    });
+    window.addEventListener('pointermove',function(e){if(d&&e.pointerType!=='touch') move(e.clientX);});
+    window.addEventListener('pointerup',function(e){if(e.pointerType!=='touch') end();});
+    // touch: preventDefault on touchstart over the bar stops native pan/pinch for this gesture
     svg.addEventListener('touchstart',function(e){
-      var t=e.target; if(!t.classList||!t.classList.contains('bandh')||e.touches.length!==1) return;
-      e.preventDefault();
-      var now=Date.now(); if(now-lastTap<350){st.pos=null; lastTap=0; render(); return;} lastTap=now;
-      var a0=startOf(analyse());
-      td={x:e.touches[0].clientX,a:a0,cur:a0,k:svg.getBoundingClientRect().width/W};
+      if(e.touches.length!==1) return;
+      if(begin(e.target,e.touches[0].clientX)) e.preventDefault();
     },{passive:false});
-    svg.addEventListener('touchmove',function(e){
-      if(!td) return; e.preventDefault();
-      var a=Math.max(0,Math.min(NF-4,td.a+Math.round((e.touches[0].clientX-td.x)/(FW*td.k))));
-      if(a!==td.cur){td.cur=a; place(a);}
-    },{passive:false});
-    function tend(){ if(!td) return; var a=td.cur,m=a!==td.a; td=null; if(m){st.pos=a; render();} }
-    svg.addEventListener('touchend',tend); svg.addEventListener('touchcancel',tend);
+    svg.addEventListener('touchmove',function(e){if(d){e.preventDefault(); move(e.touches[0].clientX);}},{passive:false});
+    svg.addEventListener('touchend',end); svg.addEventListener('touchcancel',end);
   })();
   $('secs').addEventListener('click',function(ev){
     var b=ev.target.closest('.chip'); if(!b) return;
@@ -595,51 +594,7 @@ body{background:var(--bg);color:var(--ink);font:15px/1.4 var(--font-body);-webki
     st.sections.splice(st.cur,1); st.cur=Math.min(st.cur,st.sections.length-1); render();
   });
 
-  /* ---------- voice commands (Web Speech API, Slovenian), hands-free while playing ---------- */
-  var SR=window.SpeechRecognition||window.webkitSpeechRecognition, rec=null, voiceOn=false, flashT=null, recStart=0;
-  function voiceLabel(txt){
-    var b=$('voice'); b.textContent=txt||'Glas';
-    b.setAttribute('aria-pressed',String(voiceOn));
-  }
-  function flash(txt){
-    voiceLabel('Glas: '+txt);
-    clearTimeout(flashT); flashT=setTimeout(function(){voiceLabel('Glas');},1200);
-  }
-  function handleSpeech(t){
-    t=(t||'').toLowerCase();
-    if(/stop|ustavi|dovolj/.test(t)){ if(player){stopPlay(); render();} flash('stop'); return true; }
-    if(/nasled|naprej|dalje|next/.test(t)){ stepPart(1); flash('naslednji'); return true; }
-    if(/prej|nazaj|previous|back/.test(t)){ stepPart(-1); flash('prejšnji'); return true; }
-    return false;
-  }
-  function startRec(){
-    if(!voiceOn) return;
-    try{
-      rec=new SR(); rec.lang='sl-SI'; rec.continuous=true; rec.interimResults=true; var done={}; rec.maxAlternatives=3;
-      rec.onresult=function(e){
-        for(var i=e.resultIndex;i<e.results.length;i++){
-          var t=''; for(var k=0;k<e.results[i].length;k++) t+=' '+e.results[i][k].transcript;
-          if(done[i]) continue;
-          if(handleSpeech(t)) done[i]=true;
-          else if(e.results[i].isFinal) flash('\u201c'+t.trim().slice(0,18)+'\u201d');
-        }
-      };
-      rec.onerror=function(e){
-        if(e.error==='not-allowed'||e.error==='service-not-allowed'){voiceOn=false; flash('ni dovoljenja');}
-        else if(e.error!=='no-speech'&&e.error!=='aborted') flash('napaka: '+e.error);
-      };
-      // browsers end a session after a while; restart, but slowly if sessions die immediately
-      rec.onend=function(){if(voiceOn) setTimeout(startRec,Date.now()-recStart<1500?1500:300);};
-      recStart=Date.now(); rec.start();
-    }catch(err){}
-  }
-  function setVoice(on){
-    voiceOn=on; voiceLabel('Glas');
-    if(on) startRec(); else{try{rec&&rec.abort();}catch(err){} rec=null;}
-  }
-  if(!SR) $('voice').hidden=true;
-  else $('voice').addEventListener('click',function(){setVoice(!voiceOn);});
-  // silent hands-free alternative: Bluetooth page-turner pedal / keyboard (arrow keys, Page Up/Down)
+  // hands-free: Bluetooth page-turner pedal / keyboard (arrow keys, Page Up/Down)
   document.addEventListener('keydown',function(e){
     if(/INPUT|TEXTAREA|SELECT/.test((e.target&&e.target.tagName)||'')||$('view-solo').hidden) return;
     if(e.key==='ArrowRight'||e.key==='PageDown'){e.preventDefault(); stepPart(1);}
@@ -656,7 +611,7 @@ body{background:var(--bg);color:var(--ink);font:15px/1.4 var(--font-body);-webki
   }
   function putProjs(a){try{localStorage.setItem(SKEY,JSON.stringify(a));}catch(err){}}
   function projById(id){var r=null; if(id) projs().forEach(function(p){if(p.id===id) r=p;}); return r;}
-  function curState(){return {cur:st.cur,sel:st.sel,pos:st.pos,feel:st.feel,sections:JSON.parse(JSON.stringify(st.sections))};}
+  function curState(){return {cur:st.cur,sel:st.sel,pos:st.pos,feel:st.feel,win:st.win,sections:JSON.parse(JSON.stringify(st.sections))};}
   function isDirty(){var p=projById(st.proj); return p?JSON.stringify(p.state)!==JSON.stringify(curState()):false;}
   function hasNotes(){return st.sections.some(function(x){return x.notes.length;});}
   function updateProjBtn(){
