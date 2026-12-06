@@ -156,8 +156,8 @@ body{background:var(--bg);color:var(--ink);font:15px/1.4 var(--font-body);-webki
   var BASE=[28,33,38,43];                 // E1 A1 D2 G2 (MIDI)
   var STR=['E','A','D','G'];
   var NF=24;                              // number of frets
-  var SH=['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'];
-  var FL=['C','Db','D','Eb','E','F','Gb','G','Ab','A','Bb','B'];
+  var SH=['C','C#','D','D#','E','F','F#','G','G#','A','A#','H'];
+  var FL=['C','Db','D','Eb','E','F','Gb','G','Ab','A','B','H'];
   // chord templates: suffix, intervals (first = root)
   var TPL=[['',[0,4,7]],['m',[0,3,7]],['7',[0,4,7,10]],['maj7',[0,4,7,11]],['m7',[0,3,7,10]],['m7b5',[0,3,6,10]],
     ['dim',[0,3,6]],['dim7',[0,3,6,9]],['6',[0,4,7,9]],['m6',[0,3,7,9]],['sus4',[0,5,7]],['sus2',[0,2,7]],['aug',[0,4,8]],
@@ -190,18 +190,19 @@ body{background:var(--bg);color:var(--ink);font:15px/1.4 var(--font-body);-webki
     chinese:['Kitajska pentatonika',[0,4,6,7,11],['eksot','svetlo'],'Svetla, oglata, eksotična',[6],'filmski »kitajski« zvok'],
     enigm:['Enigmatska',[0,1,4,6,8,10,11],['eksot','mracno'],'Zelo čudna, skoraj atonalna',[1,6,9],'poznoromantika, avantgarda']};
   var FEELS=[['svetlo','Svetlo'],['mracno','Mračno'],['otozno','Otožno'],['blues','Bluesovsko'],['eksot','Eksotično'],['jazz','Jazz'],['ambient','Ambient']];
+  var MODES=[['major','Jonski'],['dorian','Dorski'],['phrygian','Frigijski'],['lydian','Lidijski'],['mixo','Miksolidijski'],['aeolian','Eolski'],['locrian','Lokrijski']];
   var KEYS=Object.keys(SC);
 
   function N(s,f){return {s:s,f:f};}
-  var st={cur:0,sel:null,pos:null,now:null,feel:'',proj:null,sections:[
+  var st={cur:0,sel:null,pos:null,now:null,feel:'',mode:'',proj:null,sections:[
     {notes:[N(0,5),N(1,3),N(2,2),N(2,5)]},   // Am7
     {notes:[N(1,5),N(2,4),N(2,7),N(3,5)]},   // D7
     {notes:[N(0,3),N(1,5),N(2,4),N(3,4)]},   // Gmaj7
     {notes:[N(1,3),N(2,5),N(3,4),N(0,12)]}   // Cmaj7
   ]};
   var exp={all:false,part:false};
-  var VER='1.10', KEY='bass-lab-v2', SKEY='bass-lab-snaps';
-  function save(){try{localStorage.setItem(KEY,JSON.stringify({cur:st.cur,sel:st.sel,pos:st.pos,feel:st.feel,proj:st.proj,sections:st.sections}));}catch(err){}}
+  var VER='1.11', KEY='bass-lab-v2', SKEY='bass-lab-snaps';
+  function save(){try{localStorage.setItem(KEY,JSON.stringify({cur:st.cur,sel:st.sel,pos:st.pos,feel:st.feel,mode:st.mode,proj:st.proj,sections:st.sections}));}catch(err){}}
   function validSec(c){
     return c&&Array.isArray(c.notes)&&c.notes.every(function(n){return n&&n.s>=0&&n.s<4&&n.f>=0&&n.f<=NF;});
   }
@@ -211,7 +212,8 @@ body{background:var(--bg);color:var(--ink);font:15px/1.4 var(--font-body);-webki
     st.cur=Math.min(Math.max(0,d.cur|0),st.sections.length-1);
     st.sel=typeof d.sel==='string'?d.sel:null;
     st.pos=(typeof d.pos==='number'&&d.pos>=0&&d.pos<=NF-4)?d.pos:null;
-    st.feel=FEELS.some(function(f){return f[0]===d.feel;})?d.feel:'';
+    st.feel=(d.feel==='modusi'||FEELS.some(function(f){return f[0]===d.feel;}))?d.feel:'';
+    st.mode=MODES.some(function(m){return m[0]===d.mode;})?d.mode:'';
     return true;
   }
   function load(){
@@ -290,7 +292,11 @@ body{background:var(--bg);color:var(--ink);font:15px/1.4 var(--font-body);-webki
     var Lcur=cand(P), Lall=cand(all), ids={};
     Lall.forEach(function(c){ids[c.id]=1;});
     rank(Lcur,P,bass);
-    function okF(c){return !st.feel||SC[c.key][2].indexOf(st.feel)>=0;}
+    function okF(c){
+      if(!st.feel) return true;
+      if(st.feel==='modusi') return st.mode?c.key===st.mode:MODES.some(function(m){return m[0]===c.key;});
+      return SC[c.key][2].indexOf(st.feel)>=0;
+    }
     var gAll,gPart; gAll=Lcur.filter(function(c){return ids[c.id]&&okF(c);});
     gPart=Lcur.filter(function(c){return !ids[c.id]&&okF(c);});
     var sel=null, pool=gAll.concat(gPart);
@@ -405,9 +411,10 @@ body{background:var(--bg);color:var(--ink);font:15px/1.4 var(--font-body);-webki
     return h;
   }
   function renderFeel(){
-    $('feelRow').innerHTML='<span class="gl">Občutek</span>'+[['','Vse']].concat(FEELS).map(function(f){
-      return '<button class="chip sm" type="button" data-feel="'+f[0]+'" aria-pressed="'+(st.feel===f[0])+'">'+f[1]+'</button>';
-    }).join('');
+    function ch(k,v,l,on){return '<button class="chip sm" type="button" data-'+k+'="'+v+'" aria-pressed="'+on+'">'+l+'</button>';}
+    var h='<span class="gl">Filter</span>'+ch('feel','','Vse',st.feel==='')+FEELS.map(function(f){return ch('feel',f[0],f[1],st.feel===f[0]);}).join('')+ch('feel','modusi','Modusi',st.feel==='modusi');
+    if(st.feel==='modusi') h+='<span class="gl" style="flex-basis:100%"></span>'+ch('mode','','Vsi',st.mode==='')+MODES.map(function(m){return ch('mode',m[0],m[1],st.mode===m[0]);}).join('');
+    $('feelRow').innerHTML=h;
   }
   function renderInfo(A){
     var el=$('info'); el.hidden=!A.sel; if(!A.sel) return;
@@ -554,7 +561,8 @@ body{background:var(--bg);color:var(--ink);font:15px/1.4 var(--font-body);-webki
   $('fit').addEventListener('click',function(ev){
     var b=ev.target.closest('.chip'); if(!b) return;
     if(b.dataset.more){exp[b.dataset.more]=!exp[b.dataset.more]; render(); return;}
-    if(b.dataset.feel!==undefined){st.feel=b.dataset.feel; render(); return;}
+    if(b.dataset.feel!==undefined){st.feel=b.dataset.feel; st.mode=''; render(); return;}
+    if(b.dataset.mode!==undefined){st.mode=b.dataset.mode; render(); return;}
     st.sel=b.dataset.id; render();
   });
   $('prevSec').addEventListener('click',function(){stepPart(-1);});
@@ -624,7 +632,7 @@ body{background:var(--bg);color:var(--ink);font:15px/1.4 var(--font-body);-webki
   }
   function putProjs(a){try{localStorage.setItem(SKEY,JSON.stringify(a));}catch(err){}}
   function projById(id){var r=null; if(id) projs().forEach(function(p){if(p.id===id) r=p;}); return r;}
-  function curState(){return {cur:st.cur,sel:st.sel,pos:st.pos,feel:st.feel,sections:JSON.parse(JSON.stringify(st.sections))};}
+  function curState(){return {cur:st.cur,sel:st.sel,pos:st.pos,feel:st.feel,mode:st.mode,sections:JSON.parse(JSON.stringify(st.sections))};}
   function isDirty(){var p=projById(st.proj); return p?JSON.stringify(p.state)!==JSON.stringify(curState()):false;}
   function hasNotes(){return st.sections.some(function(x){return x.notes.length;});}
   function updateProjBtn(){
@@ -678,7 +686,7 @@ body{background:var(--bg);color:var(--ink);font:15px/1.4 var(--font-body);-webki
   $('pSaveAs').addEventListener('click',saveAs);
   $('pNew').addEventListener('click',function(){
     guard(this,st.proj?isDirty():hasNotes(),function(){
-      st.sections=[{notes:[]}]; st.cur=0; st.sel=null; st.pos=null; st.feel=''; st.proj=null; $('pName').value='';
+      st.sections=[{notes:[]}]; st.cur=0; st.sel=null; st.pos=null; st.feel=''; st.mode=''; st.proj=null; $('pName').value='';
       render(); renderProjs();
     });
   });
