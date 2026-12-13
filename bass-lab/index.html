@@ -138,7 +138,7 @@ body{background:var(--bg);color:var(--ink);font:15px/1.4 var(--font-body);-webki
     <div><b>Intervali:</b> namesto imen not pokaže intervale od najnižje note dela, lestvice se ne rišejo.</div>
     <div><b>Projekt:</b> vpiši ime, Shrani (prepiše) ali Shrani kot (kopija). Odpri, Briši, Izvozi/Uvozi (.json). Pika ob imenu = neshranjene spremembe.</div>
     <div><b>Zaslon buden:</b> dokler je aplikacija odprta in vidna, se zaslon ne ugasne (gumb ga izklopi). Velja tudi za zavihek Ritem.</div>
-    <div><b>Lekcije:</b> zavihek »Lekcije«. Prilepi povezave (YouTube, Facebook reeli …), po eno na vrstico. YouTube se predvaja v aplikaciji: A in B določita odsek, »Zanka« ga ponavlja, hitrost 0,25×–1×, odsek lahko shraniš z imenom. Reeli se odprejo v Facebooku (brez zanke). Povezave so shranjene samo v tej napravi.</div>
+    <div><b>Lekcije:</b> zavihek »Lekcije«. Prilepi povezave (YouTube, Facebook reeli …), po eno na vrstico. YouTube se predvaja v aplikaciji: A in B določita odsek, »Zanka« ga ponavlja, hitrost 0,25×–1×, odsek lahko shraniš z imenom. Facebook videi se poskusijo predvajati v aplikaciji (zanka brez spremembe hitrosti); če Facebook vdelave ne dovoli, se odprejo v Facebooku. Povezave so shranjene samo v tej napravi.</div>
     <div><b>Imena not:</b> H = B naravni, B = Bb. <b>Ritem:</b> zavihek spodaj.</div>
   </div>
   <div id="stPanel" class="panel" hidden>
@@ -251,7 +251,7 @@ body{background:var(--bg);color:var(--ink);font:15px/1.4 var(--font-body);-webki
     {notes:[N(1,3),N(2,5),N(3,4),N(0,12)]}   // Cmaj7
   ]};
   var exp={all:false,part:false};
-  var VER='1.22', KEY='bass-lab-v2', SKEY='bass-lab-snaps';
+  var VER='1.23', KEY='bass-lab-v2', SKEY='bass-lab-snaps';
   function save(){try{localStorage.setItem(KEY,JSON.stringify({cur:st.cur,sel:st.sel,pos:st.pos,feel:st.feel,win:st.win,proj:st.proj,sections:st.sections}));}catch(err){}}
   function validSec(c){
     return c&&Array.isArray(c.notes)&&c.notes.every(function(n){return n&&n.s>=0&&n.s<4&&n.f>=0&&n.f<=NF;});
@@ -783,6 +783,7 @@ body{background:var(--bg);color:var(--ink);font:15px/1.4 var(--font-body);-webki
   function lessons(){try{var a=JSON.parse(localStorage.getItem(LKEY)||'[]'); return Array.isArray(a)?a:[];}catch(err){return [];}}
   function putLessons(a){try{localStorage.setItem(LKEY,JSON.stringify(a));}catch(err){}}
   function ytIdOf(t){var m=String(t||'').match(/(?:youtube\.com\/(?:watch\?(?:[^\s]*&)?v=|shorts\/|live\/|embed\/)|youtu\.be\/)([A-Za-z0-9_-]{11})/); return m?m[1]:null;}
+  function isFb(u){return /^https?:\/\/([a-z0-9-]+\.)?(facebook\.com|fb\.watch)\//i.test(u||'');}
   function hostOf(u){try{return new URL(u).hostname.replace(/^www\./,'');}catch(err){return u;}}
   function ft(t){if(t==null) return '–'; var m=Math.floor(t/60), x=t-m*60; return m+':'+(x<10?'0':'')+x.toFixed(1);}
   var pl=null, ytApi=0, ytWait=[];
@@ -800,7 +801,7 @@ body{background:var(--bg);color:var(--ink);font:15px/1.4 var(--font-body);-webki
     $('lList').innerHTML=a.length?a.slice().reverse().map(function(x){
       var th=x.v?'<img loading="lazy" src="https://i.ytimg.com/vi/'+x.v+'/mqdefault.jpg" alt="" style="width:96px;height:54px;object-fit:cover;border-radius:6px;flex:none">':'<span style="width:96px;height:54px;border-radius:6px;background:var(--surface);display:flex;align-items:center;justify-content:center;flex:none;color:var(--muted)">reel</span>';
       return '<div class="snap" style="flex-wrap:nowrap;gap:10px;padding:8px 0">'+th+'<div style="min-width:0;flex:1"><div style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap"><b>'+esc(x.t||(x.v?'YouTube video':hostOf(x.url)))+'</b></div><div class="muted" style="font-size:12px">'+esc(hostOf(x.url))+(x.loops&&x.loops.length?' · '+x.loops.length+' odsekov':'')+'</div></div>'
-        +(x.v?'<button class="btn sm" type="button" data-la="play" data-id="'+x.id+'">Predvajaj</button>':'<a class="btn sm" style="text-decoration:none" href="'+esc(x.url)+'" target="_blank" rel="noopener">Odpri</a>')
+        +((x.v||isFb(x.url))?'<button class="btn sm" type="button" data-la="play" data-id="'+x.id+'">Predvajaj</button>':'')+(x.v?'':'<a class="btn sm" style="text-decoration:none" href="'+esc(x.url)+'" target="_blank" rel="noopener">Odpri</a>')
         +'<button class="btn sm" type="button" data-la="ren" data-id="'+x.id+'" aria-label="Preimenuj">&#9998;</button><button class="btn sm" type="button" data-la="del" data-id="'+x.id+'" data-label="&#215;" aria-label="Izbriši">&#215;</button></div>';
     }).join(''):'<span class="muted">Ni shranjenih lekcij. Prilepi povezave zgoraj.</span>';
   }
@@ -827,7 +828,7 @@ body{background:var(--bg);color:var(--ink);font:15px/1.4 var(--font-body);-webki
     }catch(err){}
   }
   function closePlayer(){
-    if(pl){clearInterval(pl.t); try{pl.p.destroy();}catch(err){} pl=null;}
+    if(pl){clearInterval(pl.t); try{pl.ad&&pl.ad.destroy();}catch(err){} pl=null;}
     $('lPlayer').hidden=true; $('lpBox').innerHTML='<div id="lpYt"></div>';
   }
   function plItem(){var r=null; if(pl) lessons().forEach(function(x){if(x.id===pl.id) r=x;}); return r;}
@@ -835,31 +836,62 @@ body{background:var(--bg);color:var(--ink);font:15px/1.4 var(--font-body);-webki
     if(!pl) return;
     $('lpAv').textContent=ft(pl.a); $('lpBv').textContent=ft(pl.b);
     $('lpLoop').setAttribute('aria-pressed',String(pl.loop));
-    $('lpRates').innerHTML=[0.25,0.5,0.75,1].map(function(r){return '<button class="chip sm" type="button" data-rate="'+r+'" aria-pressed="'+(pl.rate===r)+'">'+r+'×</button>';}).join('');
+    $('lpRates').innerHTML=pl.kind==='fb'?'<span class="muted" style="font-size:13px">ni na voljo pri Facebooku</span>':[0.25,0.5,0.75,1].map(function(r){return '<button class="chip sm" type="button" data-rate="'+r+'" aria-pressed="'+(pl.rate===r)+'">'+r+'×</button>';}).join('');
     var it=plItem(), L=(it&&it.loops)||[];
     $('lpLoops').innerHTML=L.map(function(l,i){return '<span class="chip sm" style="display:inline-flex;gap:6px;align-items:center"><button type="button" data-lp="use" data-i="'+i+'" style="all:unset;cursor:pointer">'+esc(l.n||'odsek')+' '+ft(l.a)+'–'+ft(l.b)+' · '+l.r+'×</button><button type="button" data-lp="del" data-i="'+i+'" aria-label="Izbriši odsek" style="all:unset;cursor:pointer;color:var(--muted)">&#215;</button></span>';}).join('');
   }
-  function openLesson(id){
-    var it=null; lessons().forEach(function(x){if(x.id===id) it=x;}); if(!it||!it.v) return;
-    closePlayer();
-    $('lPlayer').hidden=false; $('lpErr').hidden=true; $('lpTitle').textContent=it.t||'YouTube video';
-    pl={id:id,v:it.v,a:null,b:null,loop:false,rate:1,p:null,t:null};
-    plUI();
-    loadYt(function(){
-      if(!pl||pl.id!==id) return;
-      pl.p=new YT.Player('lpYt',{videoId:it.v,width:'100%',height:'100%',playerVars:{playsinline:1,rel:0,modestbranding:1},events:{
-        onError:function(){$('lpErr').hidden=false; $('lpErr').innerHTML='Ta video ne dovoli vdelave. <a href="'+esc(it.url)+'" target="_blank" rel="noopener">Odpri v YouTubu</a> (brez zanke).';},
-        onReady:function(){window.scrollTo(0,0);}
-      }});
-      pl.t=setInterval(function(){
-        if(!pl||!pl.p||!pl.loop||pl.a==null||pl.b==null||pl.b<=pl.a||!pl.p.getCurrentTime) return;
-        try{ if(pl.p.getCurrentTime()>=pl.b) pl.p.seekTo(pl.a,true); }catch(err){}
-      },120);
-    });
+  var fbApi=0, fbWait=[];
+  function loadFb(cb){
+    if(fbApi===2){cb(); return;}
+    fbWait.push(cb);
+    if(fbApi===0){
+      fbApi=1;
+      window.fbAsyncInit=function(){try{FB.init({xfbml:false,version:'v19.0'}); fbApi=2; fbWait.splice(0).forEach(function(f){f();});}catch(err){}};
+      var sc=document.createElement('script'); sc.async=true; sc.src='https://connect.facebook.net/en_US/sdk.js'; sc.onerror=function(){fbApi=0; $('lpErr').hidden=false; $('lpErr').textContent='Facebook predvajalnika ni mogoče naložiti.';};
+      document.head.appendChild(sc);
+    }
   }
-  function cur(){try{return pl&&pl.p&&pl.p.getCurrentTime?pl.p.getCurrentTime():null;}catch(err){return null;}}
+  function lpLoopTick(){
+    if(!pl||!pl.ad||!pl.loop||pl.a==null||pl.b==null||pl.b<=pl.a) return;
+    try{ var t=pl.ad.cur(); if(t!=null&&t>=pl.b) pl.ad.seek(pl.a); }catch(err){}
+  }
+  function openLesson(id){
+    var it=null; lessons().forEach(function(x){if(x.id===id) it=x;}); if(!it) return;
+    var fb=!it.v; if(fb&&!isFb(it.url)) return;
+    closePlayer();
+    $('lPlayer').hidden=false; $('lpErr').hidden=true; $('lpTitle').textContent=it.t||(fb?hostOf(it.url):'YouTube video');
+    pl={id:id,kind:fb?'fb':'yt',a:null,b:null,loop:false,rate:1,ad:null,t:null};
+    plUI();
+    pl.t=setInterval(lpLoopTick,120);
+    function fail(){if(!pl||pl.id!==id||pl.ad) return; $('lpErr').hidden=false; $('lpErr').innerHTML='Ta video ne dovoli vdelave ali ni javen. <a href="'+esc(it.url)+'" target="_blank" rel="noopener">Odpri izvirnik</a> (brez zanke).';}
+    if(!fb){
+      loadYt(function(){
+        if(!pl||pl.id!==id) return;
+        var p=new YT.Player('lpYt',{videoId:it.v,width:'100%',height:'100%',playerVars:{playsinline:1,rel:0,modestbranding:1},events:{
+          onError:function(){pl.ad=null; fail();},
+          onReady:function(){window.scrollTo(0,0);}
+        }});
+        pl.ad={cur:function(){return p.getCurrentTime?p.getCurrentTime():null;},seek:function(t){p.seekTo(t,true);},play:function(){p.playVideo();},pause:function(){p.pauseVideo();},rate:function(r){p.setPlaybackRate(r);},destroy:function(){p.destroy();}};
+      });
+    }else{
+      // Facebook video plugin: seek / position only, no speed control
+      $('lpBox').innerHTML='<div class="fb-video" data-href="'+esc(it.url)+'" data-width="auto" data-allowfullscreen="true" data-autoplay="false" data-show-text="false"></div>';
+      loadFb(function(){
+        if(!pl||pl.id!==id) return;
+        FB.Event.subscribe('xfbml.ready',function(m){
+          if(m.type!=='video'||!pl||pl.id!==id) return;
+          var v=m.instance;
+          pl.ad={cur:function(){return v.getCurrentPosition();},seek:function(t){v.seek(t);},play:function(){v.play();},pause:function(){v.pause();},rate:function(){},destroy:function(){}};
+          plUI();
+        });
+        FB.XFBML.parse($('lpBox'));
+        setTimeout(fail,9000);
+      });
+    }
+  }
+  function cur(){try{return pl&&pl.ad?pl.ad.cur():null;}catch(err){return null;}}
   function nudge(k,d){if(!pl||pl[k]==null) return; pl[k]=Math.max(0,Math.round((pl[k]+d)*10)/10); plUI();}
-  function setRate(r){pl.rate=r; try{pl.p.setPlaybackRate(r);}catch(err){} plUI();}
+  function setRate(r){pl.rate=r; try{pl.ad&&pl.ad.rate(r);}catch(err){} plUI();}
   $('lAddBtn').addEventListener('click',function(){var n=addLinks($('lAdd').value); if(n) $('lAdd').value='';});
   $('lList').addEventListener('click',function(ev){
     var b=ev.target.closest('button'); if(!b||!b.dataset.la) return;
@@ -882,7 +914,7 @@ body{background:var(--bg);color:var(--ink);font:15px/1.4 var(--font-body);-webki
     if(!pl) return;
     if(!pl.loop&&(pl.a==null||pl.b==null||pl.b<=pl.a)){$('lpErr').hidden=false; $('lpErr').textContent='Najprej nastavi A in B (B za A).'; return;}
     $('lpErr').hidden=true; pl.loop=!pl.loop; plUI();
-    if(pl.loop){try{pl.p.seekTo(pl.a,true); pl.p.playVideo();}catch(err){}}
+    if(pl.loop){try{pl.ad.seek(pl.a); pl.ad.play();}catch(err){}}
   });
   $('lpRates').addEventListener('click',function(ev){var b=ev.target.closest('button'); if(b&&pl) setRate(+b.dataset.rate);});
   $('lpSave').addEventListener('click',function(){
@@ -896,7 +928,7 @@ body{background:var(--bg);color:var(--ink);font:15px/1.4 var(--font-body);-webki
     var l=it.loops[+b.dataset.i]; if(!l) return;
     if(b.dataset.lp==='del'){it.loops.splice(+b.dataset.i,1); putLessons(a); plUI(); renderLessons(); return;}
     pl.a=l.a; pl.b=l.b; pl.loop=true; setRate(l.r||1);
-    try{pl.p.seekTo(pl.a,true); pl.p.playVideo();}catch(err){}
+    try{pl.ad.seek(pl.a); pl.ad.play();}catch(err){}
     plUI();
   });
 
@@ -905,7 +937,7 @@ body{background:var(--bg);color:var(--ink);font:15px/1.4 var(--font-body);-webki
     $('view-solo').hidden=t!=='solo'; $('view-less').hidden=t!=='less'; $('view-ritem').hidden=t!=='ritem';
     ['solo','less','ritem'].forEach(function(k){$('t-'+k).setAttribute('aria-selected',String(k===t));});
     if(t==='ritem'&&!$('rf').getAttribute('src')) $('rf').setAttribute('src','ritem.html');
-    if(t==='less') renderLessons(); else if(pl&&pl.p){try{pl.p.pauseVideo();}catch(err){}}
+    if(t==='less') renderLessons(); else if(pl&&pl.ad){try{pl.ad.pause();}catch(err){}}
     try{localStorage.setItem('bass-lab-tab',t);}catch(err){}
   }
   $('t-solo').addEventListener('click',function(){showTab('solo');});
