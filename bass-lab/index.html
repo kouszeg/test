@@ -27,8 +27,8 @@ body{background:var(--bg);color:var(--ink);font:15px/1.4 var(--font-body);-webki
 .chips{display:flex;flex-wrap:wrap;gap:6px}
 .chip{border:1px solid var(--line);background:var(--surface);color:var(--ink);padding:6px 12px;border-radius:999px;font:inherit;cursor:pointer}
 .chip.sm{padding:3px 9px;font-size:13px}
-#feelRow{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}
-#feelRow .chip{flex:none}
+#feelRow,#rootRow{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}
+#feelRow .chip,#rootRow .chip{flex:none}
 .chip:hover{border-color:var(--accent)}
 .chip[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
 .chip .num{font-family:var(--font-mono);font-size:12px;opacity:.7;margin-right:6px}
@@ -119,6 +119,7 @@ body{background:var(--bg);color:var(--ink);font:15px/1.4 var(--font-body);-webki
 
   <div id="info" class="muted" style="font-size:13px" hidden></div>
   <div id="fit" style="display:flex;flex-direction:column;gap:5px">
+    <div id="rootRow" class="grp" role="group" aria-label="Koren" hidden></div>
     <div id="feelRow" class="grp" role="group" aria-label="Občutek" hidden></div>
     <div id="grpAll" class="grp" hidden><span class="gl"><i class="dot all"></i><span id="glAll">Vsi deli</span></span><span id="gAll" class="chips"></span></div>
     <div id="grpPart" class="grp" hidden><span class="gl"><i class="dot part"></i>Samo trenutni del</span><span id="gPart" class="chips"></span></div>
@@ -129,6 +130,7 @@ body{background:var(--bg);color:var(--ink);font:15px/1.4 var(--font-body);-webki
   <div id="help" class="panel" hidden style="font-size:14px">
     <div><b>Note:</b> tapni polje na vratu. Vsak <i>del</i> je en akord ali odsek. Gumba ‹ › preklopita del (tudi tipke ←/→, PageUp/PageDown, pedal). Nov del, Počisti, Izbriši.</div>
     <div><b>Ime dela:</b> če noti tvorijo akord, se izpiše akord (Am7, D7). Sicer najnižja nota in intervali (H 5 b7).</div>
+    <div><b>Koren:</b> vrstica »Koren« nad filtrom. Privzeto ga ugotovi sam. Tapni noto, da jo določiš za koren trenutnega dela; lestvice so potem urejene po njej. Velja za vsak del posebej.</div>
     <div><b>Lestvice:</b> tapni čip, da se nariše. »Vsi deli« pasujejo v vse dele, »Samo trenutni del« samo v trenutnega. Prve so lestvice s korenom akorda. Pri več kot 15 zadetkih dodaj noto.</div>
     <div><b>Filter:</b> občutek (svetlo, mračno …) ali Modusi: samo modusi s korenom akorda. Razvrščanje: po številu malih intervalov (b2 b3 b6 b7) ali po svetlosti (od lidijske do lokrijske, sosednja se razlikujeta v eni noti).</div>
     <div><b>Opis:</b> pod vratom: ime, intervali, občutek, roza pika = okus nota, žanri.</div>
@@ -223,14 +225,14 @@ body{background:var(--bg);color:var(--ink);font:15px/1.4 var(--font-body);-webki
     {notes:[N(1,3),N(2,5),N(3,4),N(0,12)]}   // Cmaj7
   ]};
   var exp={all:false,part:false};
-  var VER='1.19', KEY='bass-lab-v2', SKEY='bass-lab-snaps';
+  var VER='1.20', KEY='bass-lab-v2', SKEY='bass-lab-snaps';
   function save(){try{localStorage.setItem(KEY,JSON.stringify({cur:st.cur,sel:st.sel,pos:st.pos,feel:st.feel,win:st.win,proj:st.proj,sections:st.sections}));}catch(err){}}
   function validSec(c){
     return c&&Array.isArray(c.notes)&&c.notes.every(function(n){return n&&n.s>=0&&n.s<4&&n.f>=0&&n.f<=NF;});
   }
   function applyState(d){
     if(!d||!Array.isArray(d.sections)||!d.sections.length||!d.sections.every(validSec)) return false;
-    st.sections=d.sections.map(function(s){return {notes:s.notes.map(function(n){return N(n.s,n.f);})};});
+    st.sections=d.sections.map(function(s){return {notes:s.notes.map(function(n){return N(n.s,n.f);}),root:(typeof s.root==='number'&&s.root>=0&&s.root<12)?s.root|0:null};});
     st.cur=Math.min(Math.max(0,d.cur|0),st.sections.length-1);
     st.sel=typeof d.sel==='string'?d.sel:null;
     st.win=(typeof d.win==='number'&&d.win>=2&&d.win<=10)?d.win|0:5;
@@ -313,7 +315,8 @@ body{background:var(--bg);color:var(--ink);font:15px/1.4 var(--font-body);-webki
     var bass=bassPc(sec.notes);
     var Lcur=cand(P), Lall=cand(all), ids={};
     Lall.forEach(function(c){ids[c.id]=1;});
-    var ce=estimate(sec.notes), croot=ce&&!ce.single?ce.root:bass; rank(Lcur,P,bass,croot);
+    var ce=estimate(sec.notes), man=(typeof sec.root==='number'&&P.indexOf(sec.root)>=0)?sec.root:null;
+    var croot=man!=null?man:(ce&&!ce.single?ce.root:bass); rank(Lcur,P,bass,croot);
     // modes view: group by root (ranking order of roots), within a root go Ionian -> Locrian
     function modeSort(L){
       if(st.feel!=='modusi') return L;
@@ -333,7 +336,7 @@ body{background:var(--bg);color:var(--ink);font:15px/1.4 var(--font-body);-webki
     // a scale is drawn only after the user taps it
 
     var multi=st.sections.filter(function(s){return s.notes.length;}).length>1;
-    return {sec:sec,P:P,bass:bass,others:all.filter(function(p){return P.indexOf(p)<0;}),
+    return {sec:sec,P:P,bass:bass,man:man,croot:croot,others:all.filter(function(p){return P.indexOf(p)<0;}),
       gAll:gAll,gPart:gPart,total:pool.length,sel:sel,selAll:!!(sel&&ids[sel.id]),multi:multi};
   }
   function autoPos(sec){
@@ -418,7 +421,7 @@ body{background:var(--bg);color:var(--ink);font:15px/1.4 var(--font-body);-webki
   }
   function renderBoard(A){
     // interval mode: no scale drawing, only the picked notes, labelled relative to the lowest note
-    var sel=ivlOn?null:A.sel, fl=sel?flatOf(sel.root):false, start=startOf(A), ref=ivlOn?A.bass:(sel?sel.root:A.bass);
+    var sel=ivlOn?null:A.sel, fl=sel?flatOf(sel.root):false, start=startOf(A), ref=ivlOn?(A.man!=null?A.man:A.bass):(sel?sel.root:A.bass);
     board($('bd'),{band:(!ivlOn&&A.sec.notes.length)?start:null,
       on:function(s,f){return A.sec.notes.some(function(n){return n.s===s&&n.f===f;});},
       cell:function(s,f){
@@ -449,8 +452,16 @@ body{background:var(--bg);color:var(--ink);font:15px/1.4 var(--font-body);-webki
     var c=A.sel, d=SC[c.key], fl=flatOf(c.root);
     el.innerHTML='<b>'+nm(c.root,fl)+' '+d[0]+'</b> <span style="font-family:var(--font-mono)">'+d[1].map(function(i){return i?IVN[i]:'1';}).join(' ')+'</span> · '+d[3]+(d[4].length?' · okus: '+d[4].map(function(i){return nm(c.root+i,fl);}).join(' ')+' (roza pika)':'')+' · '+d[5];
   }
+  function renderRoot(A){
+    var r=$('rootRow'); r.hidden=A.P.length<2; if(r.hidden) return;
+    function ch(v,l,on){return '<button class="chip sm" type="button" data-root="'+v+'" aria-pressed="'+on+'">'+l+'</button>';}
+    var h='<span class="gl">Koren</span>'+ch('','Samodejno'+(A.man==null?' ('+nm(A.croot,flatOf(A.croot))+')':''),A.man==null);
+    A.P.slice().sort(function(a,b){return ((a-A.bass+12)%12)-((b-A.bass+12)%12);}).forEach(function(p){h+=ch(p,nm(p,flatOf(p)),A.man===p);});
+    r.innerHTML=h;
+  }
   function renderFit(A){
     var none=!A.sec.notes.length;
+    renderRoot(A);
     $('feelRow').hidden=none; renderFeel(); renderInfo(A);
     var h=$('hint');
     h.hidden=none||!!A.sel||!A.total;
@@ -602,6 +613,7 @@ body{background:var(--bg);color:var(--ink);font:15px/1.4 var(--font-body);-webki
     var b=ev.target.closest('.chip'); if(!b) return;
     if(b.dataset.more){exp[b.dataset.more]=!exp[b.dataset.more]; render(); return;}
     if(b.dataset.msort!==undefined){msort=b.dataset.msort; try{localStorage.setItem('bass-lab-msort',msort);}catch(err){} render(); return;}
+    if(b.dataset.root!==undefined){var sc=st.sections[st.cur]; sc.root=b.dataset.root===''?null:+b.dataset.root; render(); return;}
     if(b.dataset.feel!==undefined){st.feel=b.dataset.feel; render(); return;}
     st.sel=b.dataset.id; render();
   });
