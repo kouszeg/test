@@ -138,7 +138,7 @@ body{background:var(--bg);color:var(--ink);font:15px/1.4 var(--font-body);-webki
     <div><b>Intervali:</b> namesto imen not pokaže intervale od najnižje note dela, lestvice se ne rišejo.</div>
     <div><b>Projekt:</b> vpiši ime, Shrani (prepiše) ali Shrani kot (kopija). Odpri, Briši, Izvozi/Uvozi (.json). Pika ob imenu = neshranjene spremembe.</div>
     <div><b>Zaslon buden:</b> dokler je aplikacija odprta in vidna, se zaslon ne ugasne (gumb ga izklopi). Velja tudi za zavihek Ritem.</div>
-    <div><b>Lekcije:</b> zavihek »Lekcije«. Prilepi povezave (YouTube, Facebook reeli …), po eno na vrstico. YouTube se predvaja v aplikaciji: A in B določita odsek, »Zanka« ga ponavlja, hitrost 0,25×–1×, odsek lahko shraniš z imenom. Facebook videi se poskusijo predvajati v aplikaciji (zanka brez spremembe hitrosti); če Facebook vdelave ne dovoli, se odprejo v Facebooku. Povezave so shranjene samo v tej napravi.</div>
+    <div><b>Lekcije:</b> zavihek »Lekcije«. Povezave dodaja Claude v klepetu (datoteka lekcije.json); lahko jih dodaš tudi sam (»Dodaj povezavo na tej napravi«). YouTube se predvaja v aplikaciji: A in B določita odsek, »Zanka« ga ponavlja, hitrost 0,25×–1×, odsek lahko shraniš z imenom. Facebook videi se poskusijo predvajati v aplikaciji (zanka brez spremembe hitrosti); če Facebook vdelave ne dovoli, se odprejo v Facebooku. Povezave so shranjene samo v tej napravi.</div>
     <div><b>Imena not:</b> H = B naravni, B = Bb. <b>Ritem:</b> zavihek spodaj.</div>
   </div>
   <div id="stPanel" class="panel" hidden>
@@ -175,10 +175,10 @@ body{background:var(--bg);color:var(--ink);font:15px/1.4 var(--font-body);-webki
     <div class="ctlrow"><input id="lpName" type="text" placeholder="Ime odseka" autocomplete="off" style="flex:1 1 140px;font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:5px 9px;min-width:0"><button id="lpSave" class="btn sm" type="button">Shrani odsek</button></div>
     <div id="lpLoops" class="chips"></div>
   </div>
-  <div class="panel">
+  <details class="panel"><summary class="muted" style="cursor:pointer">Dodaj povezavo na tej napravi</summary>
     <textarea id="lAdd" rows="2" placeholder="Prilepi povezave (YouTube, Facebook reel …), ena na vrstico" style="font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:6px 10px;width:100%;resize:vertical"></textarea>
     <div class="ctlrow"><button id="lAddBtn" class="btn primary" type="button">Dodaj</button><span id="lMsg" class="muted" style="font-size:13px"></span></div>
-  </div>
+  </details>
   <div id="lList"></div>
 </main>
 <div id="view-ritem" hidden><iframe id="rf" title="Ritem" allow="microphone"></iframe></div>
@@ -251,7 +251,7 @@ body{background:var(--bg);color:var(--ink);font:15px/1.4 var(--font-body);-webki
     {notes:[N(1,3),N(2,5),N(3,4),N(0,12)]}   // Cmaj7
   ]};
   var exp={all:false,part:false};
-  var VER='1.23', KEY='bass-lab-v2', SKEY='bass-lab-snaps';
+  var VER='1.24', KEY='bass-lab-v2', SKEY='bass-lab-snaps';
   function save(){try{localStorage.setItem(KEY,JSON.stringify({cur:st.cur,sel:st.sel,pos:st.pos,feel:st.feel,win:st.win,proj:st.proj,sections:st.sections}));}catch(err){}}
   function validSec(c){
     return c&&Array.isArray(c.notes)&&c.notes.every(function(n){return n&&n.s>=0&&n.s<4&&n.f>=0&&n.f<=NF;});
@@ -780,8 +780,30 @@ body{background:var(--bg);color:var(--ink);font:15px/1.4 var(--font-body);-webki
 
   /* ---------- lessons: saved links, YouTube player with A-B loop and speed ---------- */
   var LKEY='bass-lab-less';
-  function lessons(){try{var a=JSON.parse(localStorage.getItem(LKEY)||'[]'); return Array.isArray(a)?a:[];}catch(err){return [];}}
-  function putLessons(a){try{localStorage.setItem(LKEY,JSON.stringify(a));}catch(err){}}
+  // lessons come from two places: lekcije.json in the repo (added by Claude on request, read-only here) and links added on this device
+  var LLKEY='bass-lab-less-loops', fileL=[];
+  function lsGet(k,d){try{var v=JSON.parse(localStorage.getItem(k)); return v==null?d:v;}catch(err){return d;}}
+  function hash(t){var h=0; for(var i=0;i<t.length;i++) h=(h*31+t.charCodeAt(i))|0; return (h>>>0).toString(36);}
+  function lessons(){
+    var loc=lsGet(LKEY,[]); if(!Array.isArray(loc)) loc=[];
+    var lp=lsGet(LLKEY,{}), ids={};
+    var files=fileL.map(function(x){ids[x.id]=1; return {id:x.id,url:x.url,v:x.v,t:x.t,f:1,loops:lp[x.id]||[]};});
+    loc=loc.filter(function(x){return !(x.v&&ids['f:'+x.v]);});
+    return loc.concat(files);
+  }
+  function putLessons(a){
+    var lp={}; a.forEach(function(x){if(x.f&&x.loops&&x.loops.length) lp[x.id]=x.loops;});
+    try{localStorage.setItem(LKEY,JSON.stringify(a.filter(function(x){return !x.f;}))); localStorage.setItem(LLKEY,JSON.stringify(lp));}catch(err){}
+  }
+  function loadFile(){
+    try{
+      fetch('lekcije.json',{cache:'no-cache'}).then(function(r){return r.json();}).then(function(j){
+        var a=Array.isArray(j)?j:(j&&j.items)||[];
+        fileL=a.filter(function(x){return x&&x.url;}).map(function(x){var v=ytIdOf(x.url); return {id:'f:'+(v||hash(x.url)),url:x.url,v:v,t:x.t||''};});
+        renderLessons();
+      }).catch(function(){});
+    }catch(err){}
+  }
   function ytIdOf(t){var m=String(t||'').match(/(?:youtube\.com\/(?:watch\?(?:[^\s]*&)?v=|shorts\/|live\/|embed\/)|youtu\.be\/)([A-Za-z0-9_-]{11})/); return m?m[1]:null;}
   function isFb(u){return /^https?:\/\/([a-z0-9-]+\.)?(facebook\.com|fb\.watch)\//i.test(u||'');}
   function hostOf(u){try{return new URL(u).hostname.replace(/^www\./,'');}catch(err){return u;}}
@@ -802,8 +824,8 @@ body{background:var(--bg);color:var(--ink);font:15px/1.4 var(--font-body);-webki
       var th=x.v?'<img loading="lazy" src="https://i.ytimg.com/vi/'+x.v+'/mqdefault.jpg" alt="" style="width:96px;height:54px;object-fit:cover;border-radius:6px;flex:none">':'<span style="width:96px;height:54px;border-radius:6px;background:var(--surface);display:flex;align-items:center;justify-content:center;flex:none;color:var(--muted)">reel</span>';
       return '<div class="snap" style="flex-wrap:nowrap;gap:10px;padding:8px 0">'+th+'<div style="min-width:0;flex:1"><div style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap"><b>'+esc(x.t||(x.v?'YouTube video':hostOf(x.url)))+'</b></div><div class="muted" style="font-size:12px">'+esc(hostOf(x.url))+(x.loops&&x.loops.length?' · '+x.loops.length+' odsekov':'')+'</div></div>'
         +((x.v||isFb(x.url))?'<button class="btn sm" type="button" data-la="play" data-id="'+x.id+'">Predvajaj</button>':'')+(x.v?'':'<a class="btn sm" style="text-decoration:none" href="'+esc(x.url)+'" target="_blank" rel="noopener">Odpri</a>')
-        +'<button class="btn sm" type="button" data-la="ren" data-id="'+x.id+'" aria-label="Preimenuj">&#9998;</button><button class="btn sm" type="button" data-la="del" data-id="'+x.id+'" data-label="&#215;" aria-label="Izbriši">&#215;</button></div>';
-    }).join(''):'<span class="muted">Ni shranjenih lekcij. Prilepi povezave zgoraj.</span>';
+        +(x.f?'':'<button class="btn sm" type="button" data-la="ren" data-id="'+x.id+'" aria-label="Preimenuj">&#9998;</button><button class="btn sm" type="button" data-la="del" data-id="'+x.id+'" data-label="&#215;" aria-label="Izbriši">&#215;</button>')+'</div>';
+    }).join(''):'<span class="muted">Ni lekcij. Pošlji povezave Claudu v klepetu.</span>';
   }
   function addLinks(text){
     var urls=String(text||'').match(/https?:\/\/[^\s<>"']+/g)||[], a=lessons(), n=0, dup=0;
@@ -937,13 +959,14 @@ body{background:var(--bg);color:var(--ink);font:15px/1.4 var(--font-body);-webki
     $('view-solo').hidden=t!=='solo'; $('view-less').hidden=t!=='less'; $('view-ritem').hidden=t!=='ritem';
     ['solo','less','ritem'].forEach(function(k){$('t-'+k).setAttribute('aria-selected',String(k===t));});
     if(t==='ritem'&&!$('rf').getAttribute('src')) $('rf').setAttribute('src','ritem.html');
-    if(t==='less') renderLessons(); else if(pl&&pl.ad){try{pl.ad.pause();}catch(err){}}
+    if(t==='less'){renderLessons(); loadFile();} else if(pl&&pl.ad){try{pl.ad.pause();}catch(err){}}
     try{localStorage.setItem('bass-lab-tab',t);}catch(err){}
   }
   $('t-solo').addEventListener('click',function(){showTab('solo');});
   $('t-less').addEventListener('click',function(){showTab('less');});
   $('t-ritem').addEventListener('click',function(){showTab('ritem');});
 
+  loadFile();
   load();
   render();
   try{var tb=localStorage.getItem('bass-lab-tab'); if(tb==='ritem'||tb==='less') showTab(tb);}catch(err){}
