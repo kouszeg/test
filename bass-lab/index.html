@@ -114,6 +114,12 @@ body{background:var(--bg);color:var(--ink);font:15px/1.4 var(--font-body);-webki
     </div>
   </div>
 
+  <div id="noteAct" class="ctlrow" hidden>
+    <b id="actName"></b>
+    <button id="actRoot" class="btn sm" type="button" data-root="">Koren</button>
+    <button id="actDel" class="btn sm" type="button">Odstrani</button>
+    <button id="actX" class="btn sm" type="button" aria-label="Zapri">&#215;</button>
+  </div>
   <div style="position:relative"><button id="scL" class="btn scl" type="button" aria-label="Pomakni vrat levo" style="left:4px">&#8249;</button><button id="scR" class="btn scl" type="button" aria-label="Pomakni vrat desno" style="right:4px">&#8250;</button>
   <div class="bwrap" id="bw"><svg id="bd" class="board" viewBox="0 0 1320 270" role="group" aria-label="Vrat basa, tapni za izbiro not"></svg></div></div>
 
@@ -130,7 +136,7 @@ body{background:var(--bg);color:var(--ink);font:15px/1.4 var(--font-body);-webki
   <div id="help" class="panel" hidden style="font-size:14px">
     <div><b>Note:</b> tapni polje na vratu. Vsak <i>del</i> je en akord ali odsek. Gumba ‹ › preklopita del (tudi tipke ←/→, PageUp/PageDown, pedal). Nov del, Počisti, Izbriši.</div>
     <div><b>Ime dela:</b> če noti tvorijo akord, se izpiše akord (Am7, D7). Sicer najnižja nota in intervali (H 5 b7).</div>
-    <div><b>Koren:</b> vrstica »Koren« nad filtrom. Privzeto ga ugotovi sam. Tapni noto, da jo določiš za koren trenutnega dela; lestvice so potem urejene po njej. Velja za vsak del posebej.</div>
+    <div><b>Koren:</b> tapni že izbrano noto: pojavi se vrstica »Koren / Odstrani«. Koren privzeto ugotovi sam, lahko ga določiš tudi v vrstici »Koren« nad filtrom; lestvice so potem urejene po njej. Velja za vsak del posebej.</div>
     <div><b>Lestvice:</b> tapni čip, da se nariše. »Vsi deli« pasujejo v vse dele, »Samo trenutni del« samo v trenutnega. Prve so lestvice s korenom akorda. Pri več kot 15 zadetkih dodaj noto.</div>
     <div><b>Filter:</b> občutek (svetlo, mračno …) ali Modusi: samo modusi s korenom akorda. Razvrščanje: po številu malih intervalov (b2 b3 b6 b7) ali po svetlosti (od lidijske do lokrijske, sosednja se razlikujeta v eni noti).</div>
     <div><b>Opis:</b> pod vratom: ime, intervali, občutek, roza pika = okus nota, žanri.</div>
@@ -225,7 +231,7 @@ body{background:var(--bg);color:var(--ink);font:15px/1.4 var(--font-body);-webki
     {notes:[N(1,3),N(2,5),N(3,4),N(0,12)]}   // Cmaj7
   ]};
   var exp={all:false,part:false};
-  var VER='1.20', KEY='bass-lab-v2', SKEY='bass-lab-snaps';
+  var VER='1.21', KEY='bass-lab-v2', SKEY='bass-lab-snaps';
   function save(){try{localStorage.setItem(KEY,JSON.stringify({cur:st.cur,sel:st.sel,pos:st.pos,feel:st.feel,win:st.win,proj:st.proj,sections:st.sections}));}catch(err){}}
   function validSec(c){
     return c&&Array.isArray(c.notes)&&c.notes.every(function(n){return n&&n.s>=0&&n.s<4&&n.f>=0&&n.f<=NF;});
@@ -479,7 +485,7 @@ body{background:var(--bg);color:var(--ink);font:15px/1.4 var(--font-body);-webki
   function render(){
     if(player) stopPlay();
     var A=analyse();
-    renderSections(); renderBoard(A); renderFit(A); renderCtl(A); save(); updateProjBtn();
+    renderSections(); renderBoard(A); renderFit(A); renderCtl(A); renderAct(); save(); updateProjBtn();
   }
 
   /* ---------- playback ---------- */
@@ -520,15 +526,26 @@ body{background:var(--bg);color:var(--ink);font:15px/1.4 var(--font-body);-webki
   $('play').addEventListener('click',function(){if(player){stopPlay(); render();} else startPlay();});
 
   /* ---------- events ---------- */
+  var actNote=null;
+  function renderAct(){
+    var bar=$('noteAct'), n=actNote;
+    if(n&&!st.sections[st.cur].notes.some(function(x){return x.s===n.s&&x.f===n.f;})) n=actNote=null;
+    bar.hidden=!n; if(!n) return;
+    var pc=(BASE[n.s]+n.f)%12, sec=st.sections[st.cur], isRoot=sec.root===pc;
+    $('actName').textContent=nm(pc,flatOf(pc))+' (struna '+STR[n.s]+', polje '+n.f+')';
+    $('actRoot').textContent=isRoot?'Ni več koren':'Koren';
+    $('actRoot').dataset.root=isRoot?'':String(pc);
+  }
   function toggle(s,f){
     var notes=st.sections[st.cur].notes, i=-1;
     notes.forEach(function(n,k){if(n.s===s&&n.f===f) i=k;});
-    if(i>=0) notes.splice(i,1); else{notes.push(N(s,f)); tone(BASE[s]+f,0.6);}
+    if(i>=0){actNote={s:s,f:f}; render(); return;}   // tapping a picked note opens the Koren/Odstrani bar
+    actNote=null; notes.push(N(s,f)); tone(BASE[s]+f,0.6);
     render();
   }
   function stepPart(d){
     var n=st.sections.length; if(n<2) return;
-    st.cur=(st.cur+d+n)%n; render();
+    actNote=null; st.cur=(st.cur+d+n)%n; render();
   }
   $('bd').addEventListener('click',function(ev){
     var g=ev.target.closest('.hit'); if(g) toggle(+g.dataset.s,+g.dataset.f);
@@ -605,6 +622,15 @@ body{background:var(--bg);color:var(--ink);font:15px/1.4 var(--font-body);-webki
     svg.addEventListener('touchmove',function(e){if(d){e.preventDefault(); move(e.touches[0].clientX);}},{passive:false});
     svg.addEventListener('touchend',end); svg.addEventListener('touchcancel',end);
   })();
+  $('actRoot').addEventListener('click',function(){
+    var sc=st.sections[st.cur]; sc.root=this.dataset.root===''?null:+this.dataset.root; actNote=null; render();
+  });
+  $('actDel').addEventListener('click',function(){
+    var n=actNote; if(!n) return;
+    var notes=st.sections[st.cur].notes;
+    st.sections[st.cur].notes=notes.filter(function(x){return !(x.s===n.s&&x.f===n.f);}); actNote=null; render();
+  });
+  $('actX').addEventListener('click',function(){actNote=null; renderAct();});
   $('secs').addEventListener('click',function(ev){
     var b=ev.target.closest('.chip'); if(!b) return;
     st.cur=+b.dataset.i; render();
