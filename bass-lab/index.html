@@ -180,7 +180,7 @@ body{background:var(--bg);color:var(--ink);font:15px/1.4 var(--font-body);-webki
     <textarea id="lAdd" rows="2" placeholder="Prilepi povezave (YouTube, Facebook reel …), ena na vrstico" style="font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:6px 10px;width:100%;resize:vertical"></textarea>
     <div class="ctlrow"><button id="lAddBtn" class="btn primary" type="button">Dodaj</button><span id="lMsg" class="muted" style="font-size:13px"></span></div>
   </details>
-  <div class="ctlrow"><button id="lFileBtn" class="btn" type="button">Video z naprave (brez reklam)</button><input id="lFile" type="file" accept="video/*,audio/*" hidden></div>
+  <div class="ctlrow"><button id="lFileBtn" class="btn" type="button">Video z naprave (brez reklam)</button><input id="lFile" type="file" accept="video/*,audio/*" hidden><a class="btn" style="text-decoration:none" href="loop.html">Zanka na YouTube</a></div>
   <div id="lList"></div>
 </main>
 <div id="view-ritem" hidden><iframe id="rf" title="Ritem" allow="microphone"></iframe></div>
@@ -253,7 +253,7 @@ body{background:var(--bg);color:var(--ink);font:15px/1.4 var(--font-body);-webki
     {notes:[N(1,3),N(2,5),N(3,4),N(0,12)]}   // Cmaj7
   ]};
   var exp={all:false,part:false};
-  var VER='1.32', KEY='bass-lab-v2', SKEY='bass-lab-snaps';
+  var VER='1.33', KEY='bass-lab-v2', SKEY='bass-lab-snaps';
   function save(){try{localStorage.setItem(KEY,JSON.stringify({cur:st.cur,sel:st.sel,pos:st.pos,feel:st.feel,win:st.win,proj:st.proj,sections:st.sections}));}catch(err){}}
   function validSec(c){
     return c&&Array.isArray(c.notes)&&c.notes.every(function(n){return n&&n.s>=0&&n.s<4&&n.f>=0&&n.f<=NF;});
@@ -829,7 +829,7 @@ body{background:var(--bg);color:var(--ink);font:15px/1.4 var(--font-body);-webki
     var th=x.v?'<img loading="lazy" src="https://i.ytimg.com/vi/'+x.v+'/mqdefault.jpg" alt="" style="width:96px;height:54px;object-fit:cover;border-radius:6px;flex:none">':'<span style="width:96px;height:54px;border-radius:6px;background:var(--surface);display:flex;align-items:center;justify-content:center;flex:none;color:var(--muted)">video</span>';
     var b=function(a,l,extra){return '<button class="btn sm" type="button" data-la="'+a+'" data-id="'+x.id+'"'+(extra||'')+'>'+l+'</button>';};
     var btns='';
-    if(mode==='a') btns=((x.v||isFb(x.url)||x.lf)?b('play','Predvajaj'):'')+((x.v||x.lf)?'':'<a class="btn sm" style="text-decoration:none" href="'+esc(x.url)+'" target="_blank" rel="noopener">Odpri</a>')+(x.f?'':b('ren','&#9998;',' aria-label="Preimenuj"'))+b('learn','Naučeno')+b('trash','Koš');
+    if(mode==='a') btns=((x.v||isFb(x.url)||x.lf)?b('play','Predvajaj'):'')+(x.v?'<a class="btn sm" style="text-decoration:none" href="https://www.youtube.com/watch?v='+x.v+'" target="_blank" rel="noopener">YouTube</a>':x.lf?'':'<a class="btn sm" style="text-decoration:none" href="'+esc(x.url)+'" target="_blank" rel="noopener">Odpri</a>')+(x.f?'':b('ren','&#9998;',' aria-label="Preimenuj"'))+b('learn','Naučeno')+b('trash','Koš');
     else if(mode==='l') btns=((x.v||isFb(x.url)||x.lf)?b('play','Predvajaj'):'')+b('back','Vrni');
     else btns=b('back','Vrni')+(x.f?'':b('purge','Izbriši za vedno',' data-label="Izbriši za vedno"'));
     return '<div class="snap" style="flex-direction:column;align-items:stretch;gap:6px;padding:8px 0"><div style="display:flex;gap:10px;align-items:center">'+th+'<div style="min-width:0;flex:1"><div style="overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical"><b>'+esc(x.t||(x.v?'YouTube video':hostOf(x.url)))+'</b></div><div class="muted" style="font-size:12px">'+(x.lf?'datoteka na napravi':esc(hostOf(x.url)))+(x.loops&&x.loops.length?' · '+x.loops.length+' odsekov':'')+'</div></div></div><div class="secact">'+btns+'</div></div>';
