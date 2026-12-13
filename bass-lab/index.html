@@ -138,6 +138,7 @@ body{background:var(--bg);color:var(--ink);font:15px/1.4 var(--font-body);-webki
     <div><b>Intervali:</b> namesto imen not pokaže intervale od najnižje note dela, lestvice se ne rišejo.</div>
     <div><b>Projekt:</b> vpiši ime, Shrani (prepiše) ali Shrani kot (kopija). Odpri, Briši, Izvozi/Uvozi (.json). Pika ob imenu = neshranjene spremembe.</div>
     <div><b>Zaslon buden:</b> dokler je aplikacija odprta in vidna, se zaslon ne ugasne (gumb ga izklopi). Velja tudi za zavihek Ritem.</div>
+    <div><b>Lekcije:</b> zavihek »Lekcije«. Prilepi povezave (YouTube, Facebook reeli …), po eno na vrstico. YouTube se predvaja v aplikaciji: A in B določita odsek, »Zanka« ga ponavlja, hitrost 0,25×–1×, odsek lahko shraniš z imenom. Reeli se odprejo v Facebooku (brez zanke). Povezave so shranjene samo v tej napravi.</div>
     <div><b>Imena not:</b> H = B naravni, B = Bb. <b>Ritem:</b> zavihek spodaj.</div>
   </div>
   <div id="stPanel" class="panel" hidden>
@@ -156,9 +157,34 @@ body{background:var(--bg);color:var(--ink);font:15px/1.4 var(--font-body);-webki
     <div id="pList"></div>
   </div>
 </main>
+<main class="wrap" id="view-less" hidden>
+  <div id="lPlayer" class="panel" hidden>
+    <div class="ctlrow" style="justify-content:space-between"><b id="lpTitle" style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap"></b><button id="lpClose" class="btn sm" type="button" aria-label="Zapri">&#215;</button></div>
+    <div id="lpBox" style="aspect-ratio:16/9;max-height:42vh;width:100%;background:#000;border-radius:8px;overflow:hidden"><div id="lpYt"></div></div>
+    <div id="lpErr" class="muted" hidden></div>
+    <div class="ctlrow">
+      <button id="lpA" class="btn sm" type="button">A = zdaj</button><span id="lpAv" class="pos">–</span>
+      <button id="lpAm" class="btn sm" type="button" aria-label="A minus">&minus;</button><button id="lpAp" class="btn sm" type="button" aria-label="A plus">+</button>
+      <button id="lpB" class="btn sm" type="button">B = zdaj</button><span id="lpBv" class="pos">–</span>
+      <button id="lpBm" class="btn sm" type="button" aria-label="B minus">&minus;</button><button id="lpBp" class="btn sm" type="button" aria-label="B plus">+</button>
+    </div>
+    <div class="ctlrow">
+      <button id="lpLoop" class="btn" type="button" aria-pressed="false">Zanka</button>
+      <span class="gl">Hitrost</span><span id="lpRates" class="chips"></span>
+    </div>
+    <div class="ctlrow"><input id="lpName" type="text" placeholder="Ime odseka" autocomplete="off" style="flex:1 1 140px;font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:5px 9px;min-width:0"><button id="lpSave" class="btn sm" type="button">Shrani odsek</button></div>
+    <div id="lpLoops" class="chips"></div>
+  </div>
+  <div class="panel">
+    <textarea id="lAdd" rows="2" placeholder="Prilepi povezave (YouTube, Facebook reel …), ena na vrstico" style="font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:6px 10px;width:100%;resize:vertical"></textarea>
+    <div class="ctlrow"><button id="lAddBtn" class="btn primary" type="button">Dodaj</button><span id="lMsg" class="muted" style="font-size:13px"></span></div>
+  </div>
+  <div id="lList"></div>
+</main>
 <div id="view-ritem" hidden><iframe id="rf" title="Ritem" allow="microphone"></iframe></div>
 <nav class="tabs" role="tablist" aria-label="Razdelki">
   <button id="t-solo" role="tab" type="button" aria-selected="true">Harmonija</button>
+  <button id="t-less" role="tab" type="button" aria-selected="false">Lekcije</button>
   <button id="t-ritem" role="tab" type="button" aria-selected="false">Ritem</button>
 </nav>
 
@@ -225,7 +251,7 @@ body{background:var(--bg);color:var(--ink);font:15px/1.4 var(--font-body);-webki
     {notes:[N(1,3),N(2,5),N(3,4),N(0,12)]}   // Cmaj7
   ]};
   var exp={all:false,part:false};
-  var VER='1.20', KEY='bass-lab-v2', SKEY='bass-lab-snaps';
+  var VER='1.22', KEY='bass-lab-v2', SKEY='bass-lab-snaps';
   function save(){try{localStorage.setItem(KEY,JSON.stringify({cur:st.cur,sel:st.sel,pos:st.pos,feel:st.feel,win:st.win,proj:st.proj,sections:st.sections}));}catch(err){}}
   function validSec(c){
     return c&&Array.isArray(c.notes)&&c.notes.every(function(n){return n&&n.s>=0&&n.s<4&&n.f>=0&&n.f<=NF;});
@@ -752,20 +778,143 @@ body{background:var(--bg);color:var(--ink);font:15px/1.4 var(--font-body);-webki
     r.readAsText(f);
   });
 
+  /* ---------- lessons: saved links, YouTube player with A-B loop and speed ---------- */
+  var LKEY='bass-lab-less';
+  function lessons(){try{var a=JSON.parse(localStorage.getItem(LKEY)||'[]'); return Array.isArray(a)?a:[];}catch(err){return [];}}
+  function putLessons(a){try{localStorage.setItem(LKEY,JSON.stringify(a));}catch(err){}}
+  function ytIdOf(t){var m=String(t||'').match(/(?:youtube\.com\/(?:watch\?(?:[^\s]*&)?v=|shorts\/|live\/|embed\/)|youtu\.be\/)([A-Za-z0-9_-]{11})/); return m?m[1]:null;}
+  function hostOf(u){try{return new URL(u).hostname.replace(/^www\./,'');}catch(err){return u;}}
+  function ft(t){if(t==null) return '–'; var m=Math.floor(t/60), x=t-m*60; return m+':'+(x<10?'0':'')+x.toFixed(1);}
+  var pl=null, ytApi=0, ytWait=[];
+  function loadYt(cb){
+    if(ytApi===2){cb(); return;}
+    ytWait.push(cb);
+    if(ytApi===0){
+      ytApi=1; window.onYouTubeIframeAPIReady=function(){ytApi=2; ytWait.splice(0).forEach(function(f){f();});};
+      var sc=document.createElement('script'); sc.src='https://www.youtube.com/iframe_api'; sc.onerror=function(){ytApi=0; $('lpErr').hidden=false; $('lpErr').textContent='Predvajalnika ni mogoče naložiti (ni povezave?).';};
+      document.head.appendChild(sc);
+    }
+  }
+  function renderLessons(){
+    var a=lessons();
+    $('lList').innerHTML=a.length?a.slice().reverse().map(function(x){
+      var th=x.v?'<img loading="lazy" src="https://i.ytimg.com/vi/'+x.v+'/mqdefault.jpg" alt="" style="width:96px;height:54px;object-fit:cover;border-radius:6px;flex:none">':'<span style="width:96px;height:54px;border-radius:6px;background:var(--surface);display:flex;align-items:center;justify-content:center;flex:none;color:var(--muted)">reel</span>';
+      return '<div class="snap" style="flex-wrap:nowrap;gap:10px;padding:8px 0">'+th+'<div style="min-width:0;flex:1"><div style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap"><b>'+esc(x.t||(x.v?'YouTube video':hostOf(x.url)))+'</b></div><div class="muted" style="font-size:12px">'+esc(hostOf(x.url))+(x.loops&&x.loops.length?' · '+x.loops.length+' odsekov':'')+'</div></div>'
+        +(x.v?'<button class="btn sm" type="button" data-la="play" data-id="'+x.id+'">Predvajaj</button>':'<a class="btn sm" style="text-decoration:none" href="'+esc(x.url)+'" target="_blank" rel="noopener">Odpri</a>')
+        +'<button class="btn sm" type="button" data-la="ren" data-id="'+x.id+'" aria-label="Preimenuj">&#9998;</button><button class="btn sm" type="button" data-la="del" data-id="'+x.id+'" data-label="&#215;" aria-label="Izbriši">&#215;</button></div>';
+    }).join(''):'<span class="muted">Ni shranjenih lekcij. Prilepi povezave zgoraj.</span>';
+  }
+  function addLinks(text){
+    var urls=String(text||'').match(/https?:\/\/[^\s<>"']+/g)||[], a=lessons(), n=0, dup=0;
+    urls.forEach(function(u){
+      u=u.replace(/[),.;]+$/,'');
+      var v=ytIdOf(u);
+      if(a.some(function(x){return v?x.v===v:x.url===u;})){dup++; return;}
+      var it={id:String(Date.now())+'-'+n,url:v?'https://www.youtube.com/watch?v='+v:u,v:v,t:'',c:Date.now(),loops:[]};
+      a.push(it); n++;
+      if(v) fetchTitle(it.id,it.url);
+    });
+    putLessons(a); renderLessons();
+    $('lMsg').textContent=urls.length?('Dodano '+n+(dup?', že na seznamu '+dup:'')):'Ni povezav.';
+    return n;
+  }
+  function fetchTitle(id,url){
+    try{
+      fetch('https://noembed.com/embed?url='+encodeURIComponent(url)).then(function(r){return r.json();}).then(function(j){
+        if(!j||!j.title) return;
+        var a=lessons(); a.forEach(function(x){if(x.id===id&&!x.t) x.t=j.title;}); putLessons(a); renderLessons();
+      }).catch(function(){});
+    }catch(err){}
+  }
+  function closePlayer(){
+    if(pl){clearInterval(pl.t); try{pl.p.destroy();}catch(err){} pl=null;}
+    $('lPlayer').hidden=true; $('lpBox').innerHTML='<div id="lpYt"></div>';
+  }
+  function plItem(){var r=null; if(pl) lessons().forEach(function(x){if(x.id===pl.id) r=x;}); return r;}
+  function plUI(){
+    if(!pl) return;
+    $('lpAv').textContent=ft(pl.a); $('lpBv').textContent=ft(pl.b);
+    $('lpLoop').setAttribute('aria-pressed',String(pl.loop));
+    $('lpRates').innerHTML=[0.25,0.5,0.75,1].map(function(r){return '<button class="chip sm" type="button" data-rate="'+r+'" aria-pressed="'+(pl.rate===r)+'">'+r+'×</button>';}).join('');
+    var it=plItem(), L=(it&&it.loops)||[];
+    $('lpLoops').innerHTML=L.map(function(l,i){return '<span class="chip sm" style="display:inline-flex;gap:6px;align-items:center"><button type="button" data-lp="use" data-i="'+i+'" style="all:unset;cursor:pointer">'+esc(l.n||'odsek')+' '+ft(l.a)+'–'+ft(l.b)+' · '+l.r+'×</button><button type="button" data-lp="del" data-i="'+i+'" aria-label="Izbriši odsek" style="all:unset;cursor:pointer;color:var(--muted)">&#215;</button></span>';}).join('');
+  }
+  function openLesson(id){
+    var it=null; lessons().forEach(function(x){if(x.id===id) it=x;}); if(!it||!it.v) return;
+    closePlayer();
+    $('lPlayer').hidden=false; $('lpErr').hidden=true; $('lpTitle').textContent=it.t||'YouTube video';
+    pl={id:id,v:it.v,a:null,b:null,loop:false,rate:1,p:null,t:null};
+    plUI();
+    loadYt(function(){
+      if(!pl||pl.id!==id) return;
+      pl.p=new YT.Player('lpYt',{videoId:it.v,width:'100%',height:'100%',playerVars:{playsinline:1,rel:0,modestbranding:1},events:{
+        onError:function(){$('lpErr').hidden=false; $('lpErr').innerHTML='Ta video ne dovoli vdelave. <a href="'+esc(it.url)+'" target="_blank" rel="noopener">Odpri v YouTubu</a> (brez zanke).';},
+        onReady:function(){window.scrollTo(0,0);}
+      }});
+      pl.t=setInterval(function(){
+        if(!pl||!pl.p||!pl.loop||pl.a==null||pl.b==null||pl.b<=pl.a||!pl.p.getCurrentTime) return;
+        try{ if(pl.p.getCurrentTime()>=pl.b) pl.p.seekTo(pl.a,true); }catch(err){}
+      },120);
+    });
+  }
+  function cur(){try{return pl&&pl.p&&pl.p.getCurrentTime?pl.p.getCurrentTime():null;}catch(err){return null;}}
+  function nudge(k,d){if(!pl||pl[k]==null) return; pl[k]=Math.max(0,Math.round((pl[k]+d)*10)/10); plUI();}
+  function setRate(r){pl.rate=r; try{pl.p.setPlaybackRate(r);}catch(err){} plUI();}
+  $('lAddBtn').addEventListener('click',function(){var n=addLinks($('lAdd').value); if(n) $('lAdd').value='';});
+  $('lList').addEventListener('click',function(ev){
+    var b=ev.target.closest('button'); if(!b||!b.dataset.la) return;
+    var id=b.dataset.id;
+    if(b.dataset.la==='play'){openLesson(id); return;}
+    if(b.dataset.la==='ren'){
+      var a=lessons(), it=null; a.forEach(function(x){if(x.id===id) it=x;}); if(!it) return;
+      var t=window.prompt('Ime lekcije',it.t||''); if(t==null) return; it.t=t.trim(); putLessons(a); renderLessons(); return;
+    }
+    if(b.dataset.la==='del'){
+      guard(b,true,function(){putLessons(lessons().filter(function(x){return x.id!==id;})); if(pl&&pl.id===id) closePlayer(); renderLessons();});
+    }
+  });
+  $('lpClose').addEventListener('click',closePlayer);
+  $('lpA').addEventListener('click',function(){var t=cur(); if(t!=null&&pl){pl.a=Math.round(t*10)/10; plUI();}});
+  $('lpB').addEventListener('click',function(){var t=cur(); if(t!=null&&pl){pl.b=Math.round(t*10)/10; plUI();}});
+  $('lpAm').addEventListener('click',function(){nudge('a',-0.5);}); $('lpAp').addEventListener('click',function(){nudge('a',0.5);});
+  $('lpBm').addEventListener('click',function(){nudge('b',-0.5);}); $('lpBp').addEventListener('click',function(){nudge('b',0.5);});
+  $('lpLoop').addEventListener('click',function(){
+    if(!pl) return;
+    if(!pl.loop&&(pl.a==null||pl.b==null||pl.b<=pl.a)){$('lpErr').hidden=false; $('lpErr').textContent='Najprej nastavi A in B (B za A).'; return;}
+    $('lpErr').hidden=true; pl.loop=!pl.loop; plUI();
+    if(pl.loop){try{pl.p.seekTo(pl.a,true); pl.p.playVideo();}catch(err){}}
+  });
+  $('lpRates').addEventListener('click',function(ev){var b=ev.target.closest('button'); if(b&&pl) setRate(+b.dataset.rate);});
+  $('lpSave').addEventListener('click',function(){
+    if(!pl||pl.a==null||pl.b==null||pl.b<=pl.a) return;
+    var a=lessons(); a.forEach(function(x){if(x.id===pl.id){x.loops=(x.loops||[]).concat([{n:$('lpName').value.trim(),a:pl.a,b:pl.b,r:pl.rate}]);}});
+    putLessons(a); $('lpName').value=''; plUI(); renderLessons();
+  });
+  $('lpLoops').addEventListener('click',function(ev){
+    var b=ev.target.closest('button'); if(!b||!b.dataset.lp||!pl) return;
+    var a=lessons(), it=null; a.forEach(function(x){if(x.id===pl.id) it=x;}); if(!it) return;
+    var l=it.loops[+b.dataset.i]; if(!l) return;
+    if(b.dataset.lp==='del'){it.loops.splice(+b.dataset.i,1); putLessons(a); plUI(); renderLessons(); return;}
+    pl.a=l.a; pl.b=l.b; pl.loop=true; setRate(l.r||1);
+    try{pl.p.seekTo(pl.a,true); pl.p.playVideo();}catch(err){}
+    plUI();
+  });
+
   /* ---------- tabs ---------- */
   function showTab(t){
-    var r=t==='ritem';
-    $('view-solo').hidden=r; $('view-ritem').hidden=!r;
-    $('t-solo').setAttribute('aria-selected',String(!r)); $('t-ritem').setAttribute('aria-selected',String(r));
-    if(r&&!$('rf').getAttribute('src')) $('rf').setAttribute('src','ritem.html');
+    $('view-solo').hidden=t!=='solo'; $('view-less').hidden=t!=='less'; $('view-ritem').hidden=t!=='ritem';
+    ['solo','less','ritem'].forEach(function(k){$('t-'+k).setAttribute('aria-selected',String(k===t));});
+    if(t==='ritem'&&!$('rf').getAttribute('src')) $('rf').setAttribute('src','ritem.html');
+    if(t==='less') renderLessons(); else if(pl&&pl.p){try{pl.p.pauseVideo();}catch(err){}}
     try{localStorage.setItem('bass-lab-tab',t);}catch(err){}
   }
   $('t-solo').addEventListener('click',function(){showTab('solo');});
+  $('t-less').addEventListener('click',function(){showTab('less');});
   $('t-ritem').addEventListener('click',function(){showTab('ritem');});
 
   load();
   render();
-  try{if(localStorage.getItem('bass-lab-tab')==='ritem') showTab('ritem');}catch(err){}
+  try{var tb=localStorage.getItem('bass-lab-tab'); if(tb==='ritem'||tb==='less') showTab(tb);}catch(err){}
   if('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(function(){});
 })();
 </script>
