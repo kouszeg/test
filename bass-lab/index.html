@@ -125,7 +125,7 @@ body{background:var(--bg);color:var(--ink);font:15px/1.4 var(--font-body);-webki
     <div id="hint" class="muted" style="font-size:13px" hidden></div>
   </div>
 
-  <div class="foot"><span id="ver" class="muted"></span><button id="helpBtn" class="btn sm" type="button" aria-expanded="false">Navodila</button></div>
+  <div class="foot"><span id="ver" class="muted"></span><button id="wake" class="btn sm" type="button" aria-pressed="true" title="Zaslon ostane prižgan, dokler je aplikacija odprta">Zaslon buden</button><button id="helpBtn" class="btn sm" type="button" aria-expanded="false">Navodila</button></div>
   <div id="help" class="panel" hidden style="font-size:14px">
     <div><b>Note:</b> tapni polje na vratu. Vsak <i>del</i> je en akord ali odsek. Gumba ‹ › preklopita del (tudi tipke ←/→, PageUp/PageDown, pedal). Nov del, Počisti, Izbriši.</div>
     <div><b>Ime dela:</b> če noti tvorijo akord, se izpiše akord (Am7, D7). Sicer najnižja nota in intervali (H 5 b7).</div>
@@ -135,6 +135,7 @@ body{background:var(--bg);color:var(--ink);font:15px/1.4 var(--font-body);-webki
     <div><b>Rumeno okno:</b> polja, ki jih igra Predvajaj. Povleci ročaj »premakni«, grip ↔ spremeni širino, dvojni tap = samodejno. Gumba ‹ › ob robu premakneta vrat.</div>
     <div><b>Intervali:</b> namesto imen not pokaže intervale od najnižje note dela, lestvice se ne rišejo.</div>
     <div><b>Projekt:</b> vpiši ime, Shrani (prepiše) ali Shrani kot (kopija). Odpri, Briši, Izvozi/Uvozi (.json). Pika ob imenu = neshranjene spremembe.</div>
+    <div><b>Zaslon buden:</b> dokler je aplikacija odprta in vidna, se zaslon ne ugasne (gumb ga izklopi). Velja tudi za zavihek Ritem.</div>
     <div><b>Imena not:</b> H = B naravni, B = Bb. <b>Ritem:</b> zavihek spodaj.</div>
   </div>
   <div id="stPanel" class="panel" hidden>
@@ -222,7 +223,7 @@ body{background:var(--bg);color:var(--ink);font:15px/1.4 var(--font-body);-webki
     {notes:[N(1,3),N(2,5),N(3,4),N(0,12)]}   // Cmaj7
   ]};
   var exp={all:false,part:false};
-  var VER='1.18', KEY='bass-lab-v2', SKEY='bass-lab-snaps';
+  var VER='1.19', KEY='bass-lab-v2', SKEY='bass-lab-snaps';
   function save(){try{localStorage.setItem(KEY,JSON.stringify({cur:st.cur,sel:st.sel,pos:st.pos,feel:st.feel,win:st.win,proj:st.proj,sections:st.sections}));}catch(err){}}
   function validSec(c){
     return c&&Array.isArray(c.notes)&&c.notes.every(function(n){return n&&n.s>=0&&n.s<4&&n.f>=0&&n.f<=NF;});
@@ -674,6 +675,21 @@ body{background:var(--bg);color:var(--ink);font:15px/1.4 var(--font-body);-webki
     var p=projById(id);
     if(p&&applyState(p.state)){st.proj=id; render(); renderProjs();}
   }
+  /* ---------- keep screen awake while the app is open (Screen Wake Lock API) ---------- */
+  var wakeOn=true, lock=null; try{wakeOn=localStorage.getItem('bass-lab-wake')!=='0';}catch(err){}
+  function wakeUI(){var b=$('wake'); b.setAttribute('aria-pressed',String(wakeOn)); if(!('wakeLock' in navigator)) b.hidden=true;}
+  function wakeGet(){
+    if(!wakeOn||lock||!('wakeLock' in navigator)||document.visibilityState!=='visible') return;
+    navigator.wakeLock.request('screen').then(function(l){lock=l; l.addEventListener('release',function(){lock=null;});}).catch(function(){});
+  }
+  function wakeDrop(){if(lock){try{lock.release();}catch(err){} lock=null;}}
+  $('wake').addEventListener('click',function(){
+    wakeOn=!wakeOn; try{localStorage.setItem('bass-lab-wake',wakeOn?'1':'0');}catch(err){}
+    wakeUI(); if(wakeOn) wakeGet(); else wakeDrop();
+  });
+  document.addEventListener('visibilitychange',function(){if(document.visibilityState==='visible') wakeGet();});
+  document.addEventListener('pointerdown',wakeGet);   // retry on first touch if the first request was refused
+  wakeUI(); wakeGet();
   $('ver').textContent='Bass Lab v'+VER;
   $('helpBtn').addEventListener('click',function(){var o=$('help').hidden; $('help').hidden=!o; this.setAttribute('aria-expanded',String(o));});
   $('stBtn').addEventListener('click',function(){
