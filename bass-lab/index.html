@@ -180,6 +180,7 @@ body{background:var(--bg);color:var(--ink);font:15px/1.4 var(--font-body);-webki
     <textarea id="lAdd" rows="2" placeholder="Prilepi povezave (YouTube, Facebook reel …), ena na vrstico" style="font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:6px 10px;width:100%;resize:vertical"></textarea>
     <div class="ctlrow"><button id="lAddBtn" class="btn primary" type="button">Dodaj</button><span id="lMsg" class="muted" style="font-size:13px"></span></div>
   </details>
+  <div class="ctlrow"><button id="lFileBtn" class="btn" type="button">Video z naprave (brez reklam)</button><input id="lFile" type="file" accept="video/*,audio/*" hidden></div>
   <div id="lList"></div>
 </main>
 <div id="view-ritem" hidden><iframe id="rf" title="Ritem" allow="microphone"></iframe></div>
@@ -252,7 +253,7 @@ body{background:var(--bg);color:var(--ink);font:15px/1.4 var(--font-body);-webki
     {notes:[N(1,3),N(2,5),N(3,4),N(0,12)]}   // Cmaj7
   ]};
   var exp={all:false,part:false};
-  var VER='1.31', KEY='bass-lab-v2', SKEY='bass-lab-snaps';
+  var VER='1.32', KEY='bass-lab-v2', SKEY='bass-lab-snaps';
   function save(){try{localStorage.setItem(KEY,JSON.stringify({cur:st.cur,sel:st.sel,pos:st.pos,feel:st.feel,win:st.win,proj:st.proj,sections:st.sections}));}catch(err){}}
   function validSec(c){
     return c&&Array.isArray(c.notes)&&c.notes.every(function(n){return n&&n.s>=0&&n.s<4&&n.f>=0&&n.f<=NF;});
@@ -828,10 +829,10 @@ body{background:var(--bg);color:var(--ink);font:15px/1.4 var(--font-body);-webki
     var th=x.v?'<img loading="lazy" src="https://i.ytimg.com/vi/'+x.v+'/mqdefault.jpg" alt="" style="width:96px;height:54px;object-fit:cover;border-radius:6px;flex:none">':'<span style="width:96px;height:54px;border-radius:6px;background:var(--surface);display:flex;align-items:center;justify-content:center;flex:none;color:var(--muted)">video</span>';
     var b=function(a,l,extra){return '<button class="btn sm" type="button" data-la="'+a+'" data-id="'+x.id+'"'+(extra||'')+'>'+l+'</button>';};
     var btns='';
-    if(mode==='a') btns=((x.v||isFb(x.url))?b('play','Predvajaj'):'')+(x.v?'':'<a class="btn sm" style="text-decoration:none" href="'+esc(x.url)+'" target="_blank" rel="noopener">Odpri</a>')+(x.f?'':b('ren','&#9998;',' aria-label="Preimenuj"'))+b('learn','Naučeno')+b('trash','Koš');
-    else if(mode==='l') btns=((x.v||isFb(x.url))?b('play','Predvajaj'):'')+b('back','Vrni');
+    if(mode==='a') btns=((x.v||isFb(x.url)||x.lf)?b('play','Predvajaj'):'')+((x.v||x.lf)?'':'<a class="btn sm" style="text-decoration:none" href="'+esc(x.url)+'" target="_blank" rel="noopener">Odpri</a>')+(x.f?'':b('ren','&#9998;',' aria-label="Preimenuj"'))+b('learn','Naučeno')+b('trash','Koš');
+    else if(mode==='l') btns=((x.v||isFb(x.url)||x.lf)?b('play','Predvajaj'):'')+b('back','Vrni');
     else btns=b('back','Vrni')+(x.f?'':b('purge','Izbriši za vedno',' data-label="Izbriši za vedno"'));
-    return '<div class="snap" style="flex-direction:column;align-items:stretch;gap:6px;padding:8px 0"><div style="display:flex;gap:10px;align-items:center">'+th+'<div style="min-width:0;flex:1"><div style="overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical"><b>'+esc(x.t||(x.v?'YouTube video':hostOf(x.url)))+'</b></div><div class="muted" style="font-size:12px">'+esc(hostOf(x.url))+(x.loops&&x.loops.length?' · '+x.loops.length+' odsekov':'')+'</div></div></div><div class="secact">'+btns+'</div></div>';
+    return '<div class="snap" style="flex-direction:column;align-items:stretch;gap:6px;padding:8px 0"><div style="display:flex;gap:10px;align-items:center">'+th+'<div style="min-width:0;flex:1"><div style="overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical"><b>'+esc(x.t||(x.v?'YouTube video':hostOf(x.url)))+'</b></div><div class="muted" style="font-size:12px">'+(x.lf?'datoteka na napravi':esc(hostOf(x.url)))+(x.loops&&x.loops.length?' · '+x.loops.length+' odsekov':'')+'</div></div></div><div class="secact">'+btns+'</div></div>';
   }
   function renderLessons(){
     var all=lessons().slice().reverse(), st2=lstate(), A=[],L=[],T=[];
@@ -864,7 +865,7 @@ body{background:var(--bg);color:var(--ink);font:15px/1.4 var(--font-body);-webki
     }catch(err){}
   }
   function closePlayer(){
-    if(pl){clearInterval(pl.t); try{pl.ad&&pl.ad.destroy();}catch(err){} pl=null;}
+    if(pl){clearInterval(pl.t); if(pl.url){try{URL.revokeObjectURL(pl.url);}catch(err){}} try{pl.ad&&pl.ad.destroy();}catch(err){} pl=null;}
     $('lPlayer').hidden=true; $('lpBox').innerHTML='<div id="lpYt"></div>';
   }
   function plItem(){var r=null; if(pl) lessons().forEach(function(x){if(x.id===pl.id) r=x;}); return r;}
@@ -891,8 +892,22 @@ body{background:var(--bg);color:var(--ink);font:15px/1.4 var(--font-body);-webki
     if(!pl||!pl.ad||!pl.loop||pl.a==null||pl.b==null||pl.b<=pl.a) return;
     try{ var t=pl.ad.cur(); if(t!=null&&t>=pl.b) pl.ad.seek(pl.a); }catch(err){}
   }
+  var LF={}, pendId=null;
   function openLesson(id){
     var it=null; lessons().forEach(function(x){if(x.id===id) it=x;}); if(!it) return;
+    if(it.lf){
+      var fl=LF[id]; if(!fl){pendId=id; $('lFile').click(); return;}
+      closePlayer();
+      $('lPlayer').hidden=false; $('lpErr').hidden=true; $('lpTitle').textContent=it.t;
+      $('lpBox').style.cssText='width:100%;background:#000;border-radius:8px';
+      $('lpBox').innerHTML='<video id="lpVid" controls playsinline style="width:100%;max-height:50vh;background:#000;border-radius:8px"></video>';
+      var vd=$('lpVid'); vd.src=URL.createObjectURL(fl);
+      try{vd.preservesPitch=true; vd.webkitPreservesPitch=true;}catch(err){}
+      pl={id:id,kind:'file',a:null,b:null,loop:false,rate:1,ad:null,t:null,url:vd.src};
+      pl.ad={cur:function(){return vd.currentTime;},seek:function(t){vd.currentTime=t;},play:function(){vd.play();},pause:function(){vd.pause();},rate:function(r){vd.playbackRate=r;},destroy:function(){}};
+      plUI(); pl.t=setInterval(lpLoopTick,25);
+      return;
+    }
     var fb=!it.v; if(fb&&!isFb(it.url)) return;
     closePlayer();
     $('lPlayer').hidden=false; $('lpErr').hidden=true; $('lpTitle').textContent=it.t||(fb?hostOf(it.url):'YouTube video');
@@ -929,6 +944,16 @@ body{background:var(--bg);color:var(--ink);font:15px/1.4 var(--font-body);-webki
   function cur(){try{return pl&&pl.ad?pl.ad.cur():null;}catch(err){return null;}}
   function nudge(k,d){if(!pl||pl[k]==null) return; pl[k]=Math.max(0,Math.round((pl[k]+d)*10)/10); plUI();}
   function setRate(r){pl.rate=r; try{pl.ad&&pl.ad.rate(r);}catch(err){} plUI();}
+  $('lFileBtn').addEventListener('click',function(){pendId=null; $('lFile').click();});
+  $('lFile').addEventListener('change',function(){
+    var f=this.files&&this.files[0]; this.value=''; if(!f) return;
+    var id=pendId; pendId=null;
+    if(!id){
+      id='lf:'+f.name+':'+f.size; var a=lessons();
+      if(!a.some(function(x){return x.id===id;})){a.push({id:id,url:'file:'+f.name,v:null,t:f.name.replace(/\.[^.]+$/,''),lf:1,c:Date.now(),loops:[]}); putLessons(a);}
+    }
+    LF[id]=f; renderLessons(); openLesson(id);
+  });
   $('lAddBtn').addEventListener('click',function(){var n=addLinks($('lAdd').value); if(n) $('lAdd').value='';});
   $('lList').addEventListener('click',function(ev){
     var b=ev.target.closest('button'); if(!b||!b.dataset.la) return;
