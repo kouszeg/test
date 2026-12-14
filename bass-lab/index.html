@@ -178,7 +178,7 @@ body{background:var(--bg);color:var(--ink);font:15px/1.4 var(--font-body);-webki
     <div class="ctlrow"><input id="lpName" type="text" placeholder="Ime zanke (neobvezno)" autocomplete="off" style="flex:1 1 140px;font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:5px 9px;min-width:0"><button id="lpSave" class="btn sm" type="button">Shrani zanko</button></div>
     <div id="lpLoops" class="chips"></div>
   </div>
-  <div class="ctlrow"><button id="lFileBtn" class="btn" type="button">Dodaj video ali zvok</button><input id="lFile" type="file" accept="video/*,audio/*" multiple hidden><a class="btn" style="text-decoration:none" href="loop.html">Zanka na YouTube</a></div>
+  <div class="ctlrow"><button id="lFileBtn" class="btn" type="button">Preveri nove datoteke</button><input id="lFile" type="file" accept="video/*,audio/*" multiple hidden><a class="btn" style="text-decoration:none" href="loop.html">Zanka na YouTube</a><span id="lMsg2" class="muted" style="font-size:13px"></span></div>
   <div id="lList"></div>
 </main>
 <div id="view-ritem" hidden><iframe id="rf" title="Ritem" allow="microphone"></iframe></div>
@@ -251,7 +251,7 @@ body{background:var(--bg);color:var(--ink);font:15px/1.4 var(--font-body);-webki
     {notes:[N(1,3),N(2,5),N(3,4),N(0,12)]}   // Cmaj7
   ]};
   var exp={all:false,part:false};
-  var VER='1.39', KEY='bass-lab-v2', SKEY='bass-lab-snaps';
+  var VER='1.40', KEY='bass-lab-v2', SKEY='bass-lab-snaps';
   function save(){try{localStorage.setItem(KEY,JSON.stringify({cur:st.cur,sel:st.sel,pos:st.pos,feel:st.feel,win:st.win,proj:st.proj,sections:st.sections}));}catch(err){}}
   function validSec(c){
     return c&&Array.isArray(c.notes)&&c.notes.every(function(n){return n&&n.s>=0&&n.s<4&&n.f>=0&&n.f<=NF;});
@@ -1112,13 +1112,14 @@ body{background:var(--bg);color:var(--ink);font:15px/1.4 var(--font-body);-webki
   function setRate(r){pl.rate=r; try{pl.ad&&pl.ad.rate(r);}catch(err){} plUI();}
   $('lFileBtn').addEventListener('click',function(){pendId=null; $('lFile').click();});
   function addFiles(fs,pid){
-    var last=null, a=lessons();
+    var last=null, a=lessons(), nn=0;
     fs.forEach(function(f,i){
       var id=(pid&&i===0)?pid:'lf:'+f.name+':'+f.size;
-      if(!a.some(function(x){return x.id===id;})) a.push({id:id,url:'file:'+f.name,v:null,t:f.name.replace(/\.[^.]+$/,''),lf:1,c:'',loops:[]});
+      if(!a.some(function(x){return x.id===id;})){nn++; a.push({id:id,url:'file:'+f.name,v:null,t:f.name.replace(/\.[^.]+$/,''),lf:1,c:'',loops:[]});}
       LF[id]=f; idbPut(id,f); last=id; makeThumb(f,id);
     });
     putLessons(a); renderLessons();
+    $('lMsg2').textContent=fs.length>1||nn===0?('Novih: '+nn+(fs.length-nn?', že na seznamu: '+(fs.length-nn):'')):'';
     return fs.length===1?last:null;
   }
   $('lFile').addEventListener('change',function(){
