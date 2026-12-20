@@ -402,5 +402,45 @@
    "gemini-3.8-flash-tts"
   ],
   "eq": 2
+ },
+ "2026-12-20-budizem-1-buda": {
+  "h": "b5c604c0d6dd",
+  "d": 475,
+  "f": "ogg",
+  "v": "Algieba",
+  "m": [
+   "gemini-3.8-flash-tts"
+  ],
+  "eq": 2
+ },
+ "2026-12-20-budizem-2-nauk": {
+  "h": "6e6fe72a53f9",
+  "d": 518,
+  "f": "ogg",
+  "v": "Algieba",
+  "m": [
+   "gemini-3.8-flash-tts"
+  ],
+  "eq": 2
+ },
+ "2026-12-20-budizem-3-sole": {
+  "h": "8e4275b78d76",
+  "d": 501,
+  "f": "ogg",
+  "v": "Algieba",
+  "m": [
+   "gemini-3.8-flash-tts"
+  ],
+  "eq": 2
+ },
+ "2026-12-20-budizem-4-zahod": {
+  "h": "89fd9a996725",
+  "d": 485,
+  "f": "ogg",
+  "v": "Algieba",
+  "m": [
+   "gemini-3.8-flash-tts"
+  ],
+  "eq": 2
  }
 }
