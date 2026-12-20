@@ -442,5 +442,15 @@
    "gemini-3.8-flash-tts"
   ],
   "eq": 2
+ },
+ "2026-12-20-budizem-5-etika": {
+  "h": "6cf76a077687",
+  "d": 482,
+  "f": "ogg",
+  "v": "Algieba",
+  "m": [
+   "gemini-3.8-flash-tts"
+  ],
+  "eq": 2
  }
 }
