@@ -1,5 +1,65 @@
 [
  {
+  "id": "2026-12-20-budizem-1-buda",
+  "title": "Princ, ki je zapustil palačo",
+  "sub": "Kaj o Budi pravi legenda, kaj zgodovina – in zakaj ne vemo niti, v katerem stoletju je umrl",
+  "area": "Filozofija",
+  "date": "2026-12-20",
+  "type": "story",
+  "series": "Budizem",
+  "part": 1,
+  "words": 976,
+  "min": 6
+ },
+ {
+  "id": "2026-12-20-budizem-2-nauk",
+  "title": "Štiri resnice in pot",
+  "sub": "Jedro Budinega nauka – trpljenje, želja, minljivost, ne-jaz in karma – brez mistifikacije",
+  "area": "Filozofija",
+  "date": "2026-12-20",
+  "type": "story",
+  "series": "Budizem",
+  "part": 2,
+  "words": 934,
+  "min": 6
+ },
+ {
+  "id": "2026-12-20-budizem-3-sole",
+  "title": "Trije vozovi",
+  "sub": "Kako se je budizem razširil po Aziji in se razcepil na theravado, mahajano in vadžrajano",
+  "area": "Filozofija",
+  "date": "2026-12-20",
+  "type": "story",
+  "series": "Budizem",
+  "part": 3,
+  "words": 951,
+  "min": 6
+ },
+ {
+  "id": "2026-12-20-budizem-4-zahod",
+  "title": "Budizem brez vere?",
+  "sub": "Kako je budizem prišel na Zahod, zakaj se tako dobro razume z znanostjo in kaj kritiki pravijo o tej podobi",
+  "area": "Filozofija",
+  "date": "2026-12-20",
+  "type": "story",
+  "series": "Budizem",
+  "part": 4,
+  "words": 978,
+  "min": 6
+ },
+ {
+  "id": "2026-12-20-budizem-5-etika",
+  "title": "Pet zaobljub in senca",
+  "sub": "Kako budizem uči živeti, kakšno je življenje menihov in nun, in kaj se zgodi, ko se nauk o nenasilju sreča z nacionalizmom",
+  "area": "Filozofija",
+  "date": "2026-12-20",
+  "type": "story",
+  "series": "Budizem",
+  "part": 5,
+  "words": 957,
+  "min": 6
+ },
+ {
   "id": "2026-12-15-frustracija",
   "title": "Od frustracije do sovražne misli",
   "sub": "Kako so povezani blokirani cilji, hrup, glasnost v družbi, jeza, agresija in misli, ki jih nočemo imeti",
