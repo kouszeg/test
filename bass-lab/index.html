@@ -143,7 +143,13 @@ input,textarea{-webkit-user-select:text;user-select:text}
     <div><b>Projekt:</b> vpiši ime, Shrani (prepiše) ali Shrani kot (kopija). Odpri, Briši, Izvozi/Uvozi (.json). Pika ob imenu = neshranjene spremembe.</div>
     <div><b>Zaslon buden:</b> dokler je aplikacija odprta in vidna, se zaslon ne ugasne (gumb ga izklopi). Velja tudi za zavihek Ritem.</div>
     <div><b>Naučeno / Koš:</b> pri lekciji tapni »Naučeno« ali »Koš«; pojavita se v zložljivih razdelkih spodaj, od koder ju lahko vrneš. Stanje je shranjeno samo v tej napravi.</div>
-    <div><b>Lekcije:</b> zavihek »Lekcije«. Povezave dodaja Claude v klepetu (datoteka lekcije.json); lahko jih dodaš tudi sam (»Dodaj povezavo na tej napravi«). YouTube se predvaja v aplikaciji: A in B določita odsek, »Zanka« ga ponavlja, hitrost 0,25×–1×, odsek lahko shraniš z imenom. Facebook videi se poskusijo predvajati v aplikaciji (zanka brez spremembe hitrosti); če Facebook vdelave ne dovoli, se odprejo v Facebooku. Povezave so shranjene samo v tej napravi.</div>
+    <div><b>Lekcije (video / zvok):</b> v zavihku »Lekcije« dodaš posnetke z »Preveri nove datoteke« (izbirnik; datoteka se kopira v aplikacijo) ali, na računalniku z Chromom/Edge, z »Izberi mapo« (datoteke ostanejo v mapi, aplikacija si zapomni povezavo; »Osveži mapo« doda nove). Klik na vrstico odpre predvajalnik, »‹ Nazaj« ali tipka nazaj te vrne. Zvezdica = priljubljeno (na vrhu), Naučeno / Zbriši premakneta v zložljiva razdelka; »Izbriši za vedno« posnetek odstrani iz aplikacije (datoteka v mapi ostane).</div>
+    <div><b>Zanka:</b> povleci po valu za nov odsek A–B (zanka se vklopi); ročici A/B povleci za natančnost; klik na val skoči na mesto; klik na zeleno črto pod valom izbere shranjeno zanko. A − + in B − + premikajo za korak, ki ga določa drsnik (1 ms–1 s). »Shrani zanko« shrani odsek z imenom, hitrostjo in višino tona. Počisti ali Esc izbriše A–B.</div>
+    <div><b>Val:</b> kolešček = zoom ob kazalcu, Shift+kolešček = premik, dvoklik = prikaži vse, trak pod valom = ves posnetek (povleci okvir ali klikni). Na dotik: dva prsta zoom, gumba + − ⤢ ob valu.</div>
+    <div><b>Slika:</b> klik ali tap na sliko = predvajaj/ustavi, vlečenje po sliki premika po posnetku; kolešček ali dva prsta povečata sliko (+ − 1× zgoraj desno), pri povečavi vlečenje premika sliko. ◀ ▶ pod sliko in tipki ←/→ gredo po sličicah (drsnik Korak), Shift+←/→ ±1 s. »Slika − +« ob višini tona uskladi sliko in zvok po ms.</div>
+    <div><b>Tipke (računalnik):</b> Space ali L predvaja zanko A–B / ustavi, A in B postavita marker na slišano mesto, Ctrl+A označi vse, Esc počisti zanko, S priljubljeno, ←/→ sličica. Hitrost 0,25×–1,5× s ohranjeno višino tona, višina tona ±poltoni.</div>
+    <div><b>Shranjene zanke:</b> so v brskalniku te naprave. Če je izbrana mapa, se za vsak video zapiše datoteka <i>loops/ime videa.json</i> (ob prvem shranjevanju Chrome vpraša za pravico pisanja). Pri »Izbriši za vedno« se izbriše tudi njegova datoteka, pri preimenovanju (✎) se preimenuje. Datoteke se ob osvežitvi mape preberejo nazaj, tako jih preneseš na drug računalnik.</div>
+
     <div><b>Imena not:</b> H = B naravni, B = Bb. <b>Ritem:</b> zavihek spodaj.</div>
   </div>
   <div id="stPanel" class="panel" hidden>
@@ -172,7 +178,7 @@ input,textarea{-webkit-user-select:text;user-select:text}
     <div class="ctlrow" style="gap:6px;flex-wrap:wrap;align-items:center"><button id="lpLoop" class="btn" type="button" aria-pressed="false">Zanka</button><button id="lpClr" class="btn sm" type="button">Počisti</button><span id="lpRates" class="chips" hidden></span>
       <span style="display:inline-flex;align-items:center;gap:3px"><button id="lpA" class="btn sm" type="button" aria-label="A = zdaj">A</button><button id="lpAm" class="btn sm" type="button" aria-label="A minus">&minus;</button><span id="lpAv" class="pos" style="min-width:64px">–</span><button id="lpAp" class="btn sm" type="button" aria-label="A plus">+</button></span>
       <span style="display:inline-flex;align-items:center;gap:3px"><button id="lpB" class="btn sm" type="button" aria-label="B = zdaj">B</button><button id="lpBm" class="btn sm" type="button" aria-label="B minus">&minus;</button><span id="lpBv" class="pos" style="min-width:64px">–</span><button id="lpBp" class="btn sm" type="button" aria-label="B plus">+</button></span>
-      <button id="lpNs" class="btn sm" type="button" aria-label="Korak A/B" title="Korak za A/B − +: klikni za drugo enoto">10 ms</button>
+      <span style="display:inline-flex;align-items:center;gap:4px" title="Korak za A/B − +"><input id="lpNsl" type="range" min="0" max="100" value="33" style="width:80px" aria-label="Korak A/B"><span id="lpNsv" class="pos" style="min-width:56px">10 ms</span></span>
     </div>
     <div class="ctlrow"><input id="lpName" type="text" placeholder="Ime zanke (neobvezno)" autocomplete="off" style="flex:1 1 140px;font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:5px 9px;min-width:0"><button id="lpSave" class="btn sm" type="button">Shrani zanko</button></div>
     <div id="lpLoops" class="chips"></div><div id="lpMsg" class="muted" style="font-size:12px"></div>
@@ -251,7 +257,7 @@ input,textarea{-webkit-user-select:text;user-select:text}
     {notes:[N(1,3),N(2,5),N(3,4),N(0,12)]}   // Cmaj7
   ]};
   var exp={all:false,part:false};
-  var VER='1.58', KEY='bass-lab-v2', SKEY='bass-lab-snaps';
+  var VER='1.59', KEY='bass-lab-v2', SKEY='bass-lab-snaps';
   function save(){try{localStorage.setItem(KEY,JSON.stringify({cur:st.cur,sel:st.sel,pos:st.pos,feel:st.feel,win:st.win,proj:st.proj,sections:st.sections}));}catch(err){}}
   function validSec(c){
     return c&&Array.isArray(c.notes)&&c.notes.every(function(n){return n&&n.s>=0&&n.s<4&&n.f>=0&&n.f<=NF;});
@@ -1078,7 +1084,7 @@ input,textarea{-webkit-user-select:text;user-select:text}
       var D=dur(), g=cv.getContext('2d'); g.clearRect(0,0,w,h); ensure();
       if(peaks&&D){g.fillStyle='#6cf'; for(var x=0;x<w;x+=2){var t=V.s+x/w*span(), k=Math.max(0,Math.min(N-1,Math.floor(t/D*N))), ph=Math.max(1,peaks[k]*h*.8); g.fillRect(x,(h-ph)/2,1.5,ph);}}
       else if(!peaks){g.fillStyle='#888'; g.font='12px sans-serif'; g.fillText('Valovanje se pripravlja …',8,h/2);}
-      if(D){var it0=plItem(); ((it0&&it0.loops)||[]).forEach(function(l,li){g.fillStyle='rgba(120,200,120,.5)'; g.fillRect(X(l.a),h-6,Math.max(2,X(l.b)-X(l.a)),6); g.fillStyle='#bfb'; g.font='10px sans-serif'; g.fillText(String(li+1),X(l.a)+2,h-8);});}
+      if(D){var it0=plItem(); ((it0&&it0.loops)||[]).forEach(function(l,li){g.fillStyle='rgba(120,200,120,.55)'; g.fillRect(X(l.a),h-10,Math.max(2,X(l.b)-X(l.a)),10); g.fillStyle='#bfb'; g.font='10px sans-serif'; g.fillText(String(li+1),X(l.a)+2,h-12);});}
       if(D&&hasSel()){
         var xa=X(pl.a), xb=X(pl.b); g.fillStyle=pl.loop?'rgba(230,140,0,.30)':'rgba(255,255,255,.15)'; g.fillRect(xa,0,xb-xa,h);
         g.fillStyle='#e68c00'; g.fillRect(xa-1,0,3,h); g.fillRect(xb-1,0,3,h);
@@ -1127,8 +1133,12 @@ input,textarea{-webkit-user-select:text;user-select:text}
       if(!dur()) return; ptr[ev.pointerId]=[ev.clientX,ev.clientY]; try{cv.setPointerCapture(ev.pointerId);}catch(err){}
       var ks=Object.keys(ptr);
       if(ks.length===2){ dn=null; pl.drag=false; var p=ptr[ks[0]],q=ptr[ks[1]]; pinch={d:Math.hypot(p[0]-q[0],p[1]-q[1]),mx:(p[0]+q[0])/2}; return; }
-      ensure(); var t=tAt(ev), px=ev.clientX-cv.getBoundingClientRect().left, mode='new';
+      ensure(); var t=tAt(ev), rc=cv.getBoundingClientRect(), px=ev.clientX-rc.left, py=ev.clientY-rc.top, mode='new';
       if(hasSel()){ if(Math.abs(px-X(pl.a))<14) mode='a'; else if(Math.abs(px-X(pl.b))<14) mode='b'; }
+      if(mode==='new'&&py>=cv.clientHeight-18){          // click on a green saved-loop bar selects that loop
+        var it1=plItem(), best=null, bs=1e9; ((it1&&it1.loops)||[]).forEach(function(l){ if(px>=X(l.a)-3&&px<=X(l.b)+3&&(l.b-l.a)<bs){best=l; bs=l.b-l.a;} });
+        if(best){ delete ptr[ev.pointerId]; useLoop(best); return; }
+      }
       pl.drag=true; dn={x:ev.clientX,t:t,sel:false,mode:mode,prev:[pl.a,pl.b]};
     };
     cv.onpointermove=function(ev){
@@ -1296,13 +1306,13 @@ input,textarea{-webkit-user-select:text;user-select:text}
     }
   }
   function cur(){try{return pl&&pl.ad?pl.ad.cur():null;}catch(err){return null;}}
-  var NST=[1,5,10,50,100,500], nsi=2;   // A/B nudge unit in ms
+  function nstepMs(){return Math.max(1,Math.round(Math.pow(10,(+$('lpNsl').value)/100*3)));}   // slider 0..100 -> 1..1000 ms (log)
   function nudge(k,dir){
-    if(!pl||pl[k]==null) return; var d=dir*NST[nsi]/1000, v=Math.round((pl[k]+d)*1000)/1000, D=pl.eng?pl.eng.dur:1e9;
+    if(!pl||pl[k]==null) return; var d=dir*nstepMs()/1000, v=Math.round((pl[k]+d)*1000)/1000, D=pl.eng?pl.eng.dur:1e9;
     v=Math.max(0,Math.min(D,v)); if(k==='a'&&pl.b!=null&&v>=pl.b) return; if(k==='b'&&pl.a!=null&&v<=pl.a) return;
     pl[k]=v; plUI();
   }
-  $('lpNs').addEventListener('click',function(){nsi=(nsi+1)%NST.length; this.textContent=NST[nsi]+' ms';});
+  $('lpNsl').addEventListener('input',function(){ $('lpNsv').textContent=nstepMs()+' ms'; });
   $('lpSpd').addEventListener('input',function(){ if(pl) setRate(Math.round(+this.value*100)/100); });
   function setRate(r){pl.rate=r; try{pl.ad&&pl.ad.rate(r);}catch(err){} plUI();}
   $('lFileBtn').addEventListener('click',function(){pendId=null; $('lFile').click();});
@@ -1399,7 +1409,10 @@ input,textarea{-webkit-user-select:text;user-select:text}
   // Transports: <chosen folder>/loops/loops.json (PC) and a GitHub file reusing the token/repo configured in Daily (key daily.gh).
   var PENDK='bass-lab-loops-pend', TOMBK='bass-lab-loops-tomb', GHP='bass-lab-loops.json', lsBusy=false, lsTm=0;
   function newLoopId(){return Date.now().toString(36)+Math.random().toString(36).slice(2,6);}
-  function addTomb(l){ if(!l||!l.i) return; var t=lsGet(TOMBK,{}); t[l.i]=Date.now(); try{localStorage.setItem(TOMBK,JSON.stringify(t));}catch(err){} }
+  var FNK='bass-lab-loops-fn', TOMBOFK='bass-lab-loops-tombof';
+  function fnMap(){return lsGet(FNK,{});}
+  function safeName(t){return String(t||'video').replace(/[\\/:*?"<>|\u0000-\u001f]/g,'_').replace(/\s+/g,' ').trim().slice(0,80)||'video';}
+  function addTomb(l,lid){ if(!l||!l.i) return; var t=lsGet(TOMBK,{}), o=lsGet(TOMBOFK,{}); t[l.i]=Date.now(); if(lid) o[l.i]=lid; try{localStorage.setItem(TOMBK,JSON.stringify(t)); localStorage.setItem(TOMBOFK,JSON.stringify(o));}catch(err){} }
   function loopsChanged(ask){ clearTimeout(lsTm); if(ask){ loopsSync(true); return; } lsTm=setTimeout(function(){loopsSync();},2500); }
   function loopDoc(){
     var a=lessons(), items={}, fix=false, pend=lsGet(PENDK,{});
@@ -1431,12 +1444,51 @@ input,textarea{-webkit-user-select:text;user-select:text}
   }
   function applyPend(){ var p=lsGet(PENDK,{}); if(!Object.keys(p).length) return; var d=loopDoc(); applyDoc(d); }
   // folder transport
-  async function folderRead(){
-    try{ var ld=await dirH.getDirectoryHandle('loops'), fh=await ld.getFileHandle('loops.json'); return JSON.parse(await (await fh.getFile()).text()); }catch(err){ return null; }
+  // one JSON per video: loops/<video title>.json = {id,title,loops,tomb}; matched by id, so the file name is only for people
+  async function folderReadAll(){
+    var ld; try{ ld=await dirH.getDirectoryHandle('loops'); }catch(err){ return null; }
+    var D={v:1,items:{},tomb:{}}, m=fnMap(), to=lsGet(TOMBOFK,{}), ch=false;
+    for await (var e of ld.values()){
+      if(e.kind!=='file'||!/\.json$/i.test(e.name)) continue;
+      var j; try{ j=JSON.parse(await (await e.getFile()).text()); }catch(err){ continue; }
+      if(j&&j.items){ D=mergeDocs(D,j); continue; }                  // legacy single loops.json
+      if(!j||!j.id) continue;
+      var one={v:1,items:{},tomb:j.tomb||{}}; one.items[j.id]=j.loops||{}; D=mergeDocs(D,one);
+      if(!m[j.id]){m[j.id]=e.name; ch=true;} Object.keys(j.tomb||{}).forEach(function(k){to[k]=j.id;});
+    }
+    try{ if(ch) localStorage.setItem(FNK,JSON.stringify(m)); localStorage.setItem(TOMBOFK,JSON.stringify(to)); }catch(err){}
+    return D;
   }
-  async function folderWrite(D){
-    var ld=await dirH.getDirectoryHandle('loops',{create:true}), fh=await ld.getFileHandle('loops.json',{create:true}), w=await fh.createWritable();
-    await w.write(JSON.stringify(D,null,1)); await w.close();
+  async function folderWriteAll(M){
+    var ld=await dirH.getDirectoryHandle('loops',{create:true}), m=fnMap(), to=lsGet(TOMBOFK,{}), a=lessons(), used={}, local={}, ids={};
+    Object.keys(m).forEach(function(k){used[m[k]]=k;}); a.forEach(function(x){local[x.id]=x; ids[x.id]=1;}); Object.keys(M.items).forEach(function(k){ids[k]=1;});
+    var keys=Object.keys(ids);
+    for(var i=0;i<keys.length;i++){
+      var id=keys[i], x=local[id], loops=M.items[id]||{}, tb={};
+      Object.keys(M.tomb).forEach(function(k){ if(to[k]===id) tb[k]=M.tomb[k]; });
+      if(!Object.keys(loops).length&&!Object.keys(tb).length&&!m[id]) continue;
+      var name=m[id], title=x?x.t:'';
+      if(!name){ var base=safeName(x?x.t:id); name=base+'.json'; if(used[name]&&used[name]!==id) name=base+' ('+hash(id)+').json'; m[id]=name; used[name]=id; }
+      var txt=JSON.stringify({v:1,id:id,title:title||'',loops:loops,tomb:tb},null,1), cur=null;
+      try{ cur=await (await (await ld.getFileHandle(name)).getFile()).text(); }catch(err){}
+      if(cur!==txt){ var w=await (await ld.getFileHandle(name,{create:true})).createWritable(); await w.write(txt); await w.close(); }
+    }
+    try{localStorage.setItem(FNK,JSON.stringify(m));}catch(err){}
+    try{ await ld.getFileHandle('loops.json'); await ld.removeEntry('loops.json'); }catch(err){}   // legacy file: everything is in per-video files now
+  }
+  async function loopsDeleteFile(id){       // video removed from the library -> its JSON goes too
+    var m=fnMap(), name=m[id]; if(!dirH||!name) return;
+    try{ var p=await dirPerm(true); if(p!=='rw') return; var ld=await dirH.getDirectoryHandle('loops'); await ld.removeEntry(name); delete m[id]; localStorage.setItem(FNK,JSON.stringify(m)); var pe=lsGet(PENDK,{}); delete pe[id]; localStorage.setItem(PENDK,JSON.stringify(pe)); loopsMsg('Zanke: datoteka '+name+' izbrisana'); }catch(err){ loopsMsg('Zanke: brisanje datoteke ni uspelo — '+(err&&err.message||err)); }
+  }
+  async function loopsRenameFile(id){        // video renamed in the app -> its JSON is renamed
+    var m=fnMap(), old=m[id]; if(!dirH||!old) return;
+    try{
+      var p=await dirPerm(true); if(p!=='rw') return; var it=null; lessons().forEach(function(x){if(x.id===id) it=x;}); if(!it) return;
+      var base=safeName(it.t), name=base+'.json', used={}; Object.keys(m).forEach(function(k){used[m[k]]=k;});
+      if(used[name]&&used[name]!==id) name=base+' ('+hash(id)+').json'; if(name===old) return;
+      m[id]=name; localStorage.setItem(FNK,JSON.stringify(m)); await folderWriteAll(loopDoc());
+      var ld=await dirH.getDirectoryHandle('loops'); await ld.removeEntry(old); loopsMsg('Zanke: datoteka preimenovana v '+name);
+    }catch(err){ loopsMsg('Zanke: preimenovanje datoteke ni uspelo — '+(err&&err.message||err)); }
   }
   // GitHub transport (config shared with Daily on the same origin)
   var GH_ON=false;   // GitHub sync switched off for now
@@ -1463,11 +1515,11 @@ input,textarea{-webkit-user-select:text;user-select:text}
     try{
       var M=loopDoc(), perm=null;
       if(dirH){ try{ perm=await dirPerm(!!ask); }catch(err){} }
-      if(perm){ var F=await folderRead(); if(F) M=mergeDocs(M,F); }
+      if(perm){ var F=await folderReadAll(); if(F) M=mergeDocs(M,F); }
       var c=ghCfg(), gh=null;
       if(c){ for(var t=0;t<3;t++){ var g=await ghGet(c); var M2=g.data?mergeDocs(M,g.data):M; var same=g.data&&docSig(M2)===docSig(g.data); if(same){M=M2; gh='ok'; break;} if(await ghPut(c,M2,g.sha)){M=M2; gh='ok'; break;} } if(!gh) throw new Error('GitHub: konflikt'); note.push('GitHub ✓'); }
       applyDoc(M);
-      if(perm==='rw'){ await folderWrite(M); note.push('mapa loops ✓'); }
+      if(perm==='rw'){ await folderWriteAll(M); note.push('mapa loops ✓'); }
       else if(dirH) note.push('mapa loops: ni pravice pisanja (shrani zanko znova in dovoli)');
       else note.push('mapa ni izbrana (na seznamu klikni Izberi mapo)');
       loopsMsg('Zanke: '+note.join(', '));
@@ -1489,9 +1541,9 @@ input,textarea{-webkit-user-select:text;user-select:text}
     if(act==='back'){setL(id,null); return;}
     if(act==='ren'){
       var a=lessons(), it=null; a.forEach(function(x){if(x.id===id) it=x;}); if(!it) return;
-      var t=window.prompt('Ime lekcije',it.t||''); if(t==null) return; it.t=t.trim(); putLessons(a); renderLessons(); return;
+      var t=window.prompt('Ime lekcije',it.t||''); if(t==null) return; it.t=t.trim(); putLessons(a); renderLessons(); loopsRenameFile(id); return;
     }
-    if(act==='purge') guard(b,true,function(){if(pl&&pl.id===id) closePlayer(); delete LF[id]; idbDel(id); dirSkip(id); putLessons(lessons().filter(function(x){return x.id!==id;})); setL(id,null);});
+    if(act==='purge') guard(b,true,function(){loopsDeleteFile(id); if(pl&&pl.id===id) closePlayer(); delete LF[id]; idbDel(id); dirSkip(id); putLessons(lessons().filter(function(x){return x.id!==id;})); setL(id,null);});
   });
   function pushLv(){try{if(!(history.state&&history.state.bl)) history.pushState({bl:1},'');}catch(err){}}
   window.addEventListener('popstate',function(){if(pl) closePlayer(true);});
@@ -1571,11 +1623,14 @@ input,textarea{-webkit-user-select:text;user-select:text}
     var b=ev.target.closest('button'); if(!b||!b.dataset.lp||!pl) return;
     var a=lessons(), it=null; a.forEach(function(x){if(x.id===pl.id) it=x;}); if(!it) return;
     var l=it.loops[+b.dataset.i]; if(!l) return;
-    if(b.dataset.lp==='del'){var dl=it.loops.splice(+b.dataset.i,1)[0]; if(dl) addTomb(dl); putLessons(a); loopsChanged(true); plUI(); renderLessons(); return;}
+    if(b.dataset.lp==='del'){var dl=it.loops.splice(+b.dataset.i,1)[0]; if(dl) addTomb(dl,it.id); putLessons(a); loopsChanged(true); plUI(); renderLessons(); return;}
+    useLoop(l);
+  });
+  function useLoop(l){
     pl.a=l.a; pl.b=l.b; pl.loop=true; pl.pitch=pl.eng?(l.p||0):0; setRate(l.r||1);
     try{pl.ad.seek(pl.a); pl.ad.play();}catch(err){}
     plUI();
-  });
+  }
 
   /* ---------- tabs ---------- */
   function showTab(t){
