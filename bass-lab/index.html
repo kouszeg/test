@@ -99,6 +99,7 @@ input,textarea{-webkit-user-select:text;user-select:text}
 .snap .d{font-size:12px;color:var(--muted);flex:1 1 auto}
 .btn.sm{padding:3px 10px;font-size:14px}
 @media (prefers-reduced-motion: reduce){*{transition:none!important;animation:none!important}}
+  #lpWrap video{transform:var(--zt,none);transform-origin:0 0}
 </style>
 </head>
 <body>
@@ -252,7 +253,7 @@ input,textarea{-webkit-user-select:text;user-select:text}
     {notes:[N(1,3),N(2,5),N(3,4),N(0,12)]}   // Cmaj7
   ]};
   var exp={all:false,part:false};
-  var VER='1.54', KEY='bass-lab-v2', SKEY='bass-lab-snaps';
+  var VER='1.56', KEY='bass-lab-v2', SKEY='bass-lab-snaps';
   function save(){try{localStorage.setItem(KEY,JSON.stringify({cur:st.cur,sel:st.sel,pos:st.pos,feel:st.feel,win:st.win,proj:st.proj,sections:st.sections}));}catch(err){}}
   function validSec(c){
     return c&&Array.isArray(c.notes)&&c.notes.every(function(n){return n&&n.s>=0&&n.s<4&&n.f>=0&&n.f<=NF;});
@@ -1128,20 +1129,51 @@ input,textarea{-webkit-user-select:text;user-select:text}
       closePlayer(true);
       $('lPlayer').hidden=false; lessonView(true); pushLv(); $('lpErr').hidden=true; $('lpTitle').textContent=it.t;
       $('lpBox').style.cssText='width:100%;background:#000;border-radius:8px';
-      $('lpBox').innerHTML='<div id="lpWrap" style="position:relative"><video id="lpVid" playsinline disablepictureinpicture controlslist="nofullscreen noremoteplayback" style="width:100%;max-height:50vh;background:#000;border-radius:8px;display:block"></video></div>';
+      $('lpBox').innerHTML='<div id="lpWrap" style="position:relative;overflow:hidden;border-radius:8px"><div id="lpZoom" style="position:absolute;top:6px;right:6px;z-index:5;display:flex;gap:4px"><button class="btn sm" type="button" data-z="in" aria-label="Povečaj sliko">+</button><button class="btn sm" type="button" data-z="out" aria-label="Pomanjšaj sliko">&minus;</button><button class="btn sm" type="button" data-z="reset" aria-label="Slika 1×">1×</button></div><video id="lpVid" playsinline disablepictureinpicture controlslist="nofullscreen noremoteplayback" style="width:100%;max-height:50vh;background:#000;border-radius:8px;display:block"></video></div>';
       var vd=$('lpVid'); vd.src=URL.createObjectURL(fl);       var wr=$('lpWrap'), vs0=null; wr.style.touchAction='pan-y';
       function vdur(){return vd.duration&&isFinite(vd.duration)?vd.duration:0;}
       function vend(){ if(vs0&&vs0.sc){ if(pl&&pl.eng) pl.eng.scrubEnd(vs0.last); } vs0=null; }
-      wr.onpointerdown=function(ev){ if(!pl||!pl.ad) return; vs0={x:ev.clientX,t:pl.ad.cur(),sc:false}; try{wr.setPointerCapture(ev.pointerId);}catch(err){} };
+      // picture zoom: wheel / pinch / + − buttons; when zoomed, one-finger drag pans (otherwise it scrubs)
+      var wz={s:1,x:0,y:0}, ptrs={}, pinch=null;
+      function zApply(){
+        var W=wr.clientWidth, H=wr.clientHeight; wz.s=Math.max(1,Math.min(8,wz.s));
+        wz.x=Math.min(0,Math.max(W*(1-wz.s),wz.x)); wz.y=Math.min(0,Math.max(H*(1-wz.s),wz.y));
+        var tr=wz.s===1?'':'translate('+wz.x+'px,'+wz.y+'px) scale('+wz.s+')';
+        wr.style.setProperty('--zt',tr||'none');
+        wr.style.touchAction=wz.s>1?'none':'pan-y';
+      }
+      function zAt(f,px,py){ var s2=Math.max(1,Math.min(8,wz.s*f)); f=s2/wz.s; wz.x=px-(px-wz.x)*f; wz.y=py-(py-wz.y)*f; wz.s=s2; zApply(); }
+      function zLocal(ev){ var r=wr.getBoundingClientRect(); return [ev.clientX-r.left, ev.clientY-r.top]; }
+      wr.addEventListener('wheel',function(ev){ ev.preventDefault(); var p=zLocal(ev); zAt(Math.exp(-ev.deltaY*0.0015),p[0],p[1]); },{passive:false});
+      $('lpZoom').onpointerdown=function(ev){ev.stopPropagation();}; $('lpZoom').onpointerup=function(ev){ev.stopPropagation();};
+      $('lpZoom').onclick=function(ev){ var b=ev.target.closest('button'); if(!b) return; var W=wr.clientWidth,H=wr.clientHeight;
+        if(b.dataset.z==='reset'){wz.s=1;wz.x=0;wz.y=0;zApply();} else zAt(b.dataset.z==='in'?1.4:1/1.4,W/2,H/2); };
+      wr.onpointerdown=function(ev){
+        if(!pl||!pl.ad) return; try{wr.setPointerCapture(ev.pointerId);}catch(err){}
+        ptrs[ev.pointerId]=[ev.clientX,ev.clientY];
+        var ks=Object.keys(ptrs);
+        if(ks.length===2){ vs0=null; var a=ptrs[ks[0]],b=ptrs[ks[1]]; pinch={d:Math.hypot(a[0]-b[0],a[1]-b[1]),mx:(a[0]+b[0])/2,my:(a[1]+b[1])/2}; return; }
+        vs0={x:ev.clientX,y:ev.clientY,t:pl.ad.cur(),sc:false,pan:wz.s>1,px:wz.x,py:wz.y,moved:false};
+      };
       wr.onpointermove=function(ev){
+        if(ptrs[ev.pointerId]) ptrs[ev.pointerId]=[ev.clientX,ev.clientY];
+        if(pinch){
+          var ks=Object.keys(ptrs); if(ks.length<2) return; var a=ptrs[ks[0]],b=ptrs[ks[1]], d=Math.hypot(a[0]-b[0],a[1]-b[1]), mx=(a[0]+b[0])/2, my=(a[1]+b[1])/2, r=wr.getBoundingClientRect();
+          wz.x+=mx-pinch.mx; wz.y+=my-pinch.my; if(pinch.d>0) zAt(d/pinch.d,mx-r.left,my-r.top); else zApply();
+          pinch.d=d; pinch.mx=mx; pinch.my=my; return;
+        }
         if(!vs0||!pl) return;
+        if(vs0.pan){ if(Math.abs(ev.clientX-vs0.x)+Math.abs(ev.clientY-vs0.y)>8) vs0.moved=true; if(vs0.moved){ wz.x=vs0.px+(ev.clientX-vs0.x); wz.y=vs0.py+(ev.clientY-vs0.y); zApply(); } return; }
         if(!vs0.sc){ if(Math.abs(ev.clientX-vs0.x)<=8) return; vs0.sc=true; vs0.x=ev.clientX; vs0.t=pl.ad.cur(); vs0.last=vs0.t; if(pl.eng) pl.eng.scrubStart(); }
         var t=Math.max(0,Math.min(vdur(),vs0.t+(ev.clientX-vs0.x)*0.015)); vs0.last=t;
         if(pl.loop&&pl.a!=null&&(t<pl.a||t>pl.b)){pl.loop=false; plUI();}
         if(pl.eng) pl.eng.scrubMove(t); else {try{vd.currentTime=t;}catch(err){}}
       };
-      wr.onpointerup=function(){ if(!vs0) return; if(!vs0.sc) togglePlay(); vend(); };
-      wr.onpointercancel=function(){ vend(); };
+      wr.onpointerup=function(ev){
+        delete ptrs[ev.pointerId]; if(pinch){ if(Object.keys(ptrs).length<2) pinch=null; vs0=null; return; }
+        if(!vs0) return; if(!vs0.sc&&!vs0.moved) togglePlay(); vend();
+      };
+      wr.onpointercancel=function(ev){ delete ptrs[ev.pointerId]; pinch=null; vend(); };
       if(it.thv!==2) makeThumb(fl,id);
       try{vd.preservesPitch=true; vd.webkitPreservesPitch=true;}catch(err){}
       pl={id:id,kind:'file',a:null,b:null,loop:false,rate:1,ad:null,t:null,url:vd.src};
@@ -1225,7 +1257,7 @@ input,textarea{-webkit-user-select:text;user-select:text}
       if(!a.some(function(x){return x.id===id;})){nn++; a.push({id:id,url:'file:'+f.name,v:null,t:f.name.replace(/\.[^.]+$/,''),lf:1,c:'',loops:[]});}
       LF[id]=f; idbPut(id,f); last=id; makeThumb(f,id);
     });
-    putLessons(a); renderLessons();
+    putLessons(a); applyPend(); renderLessons();
     $('lMsg2').textContent=fs.length>1||nn===0?('Novih: '+nn+(fs.length-nn?', že na seznamu: '+(fs.length-nn):'')):'';
     return fs.length===1?last:null;
   }
@@ -1268,38 +1300,124 @@ input,textarea{-webkit-user-select:text;user-select:text}
       else if(MEDIA.test(e.name)) out.push(e);
     }
   }
+  // 'rw' | 'r' | null; asks only when ask=true (needs a click)
+  async function dirPerm(ask){
+    var m=await dirH.queryPermission({mode:'readwrite'}); if(m==='granted') return 'rw';
+    if(ask){ try{ m=await dirH.requestPermission({mode:'readwrite'}); if(m==='granted') return 'rw'; }catch(err){} }
+    m=await dirH.queryPermission({mode:'read'}); if(m==='granted') return 'r';
+    if(ask){ try{ m=await dirH.requestPermission({mode:'read'}); if(m==='granted') return 'r'; }catch(err){} }
+    return null;
+  }
   function addDirFiles(arr){
     var a=lessons();
     arr.forEach(function(o){
       a.push({id:o.id,url:'file:'+o.f.name,v:null,t:o.f.name.replace(/\.[^.]+$/,''),lf:1,c:'',loops:[]});
       LF[o.id]=o.f; idbPut(o.id,o.h); makeThumb(o.f,o.id);
     });
-    putLessons(a); renderLessons();
+    putLessons(a); applyPend(); renderLessons();
   }
   async function dirScan(ask){
     if(!dirH||dirBusy) return; dirBusy=true;
     try{
-      var p=await dirH.queryPermission({mode:'read'});
-      if(p!=='granted'){ if(!ask){return;} p=await dirH.requestPermission({mode:'read'}); if(p!=='granted'){$('lMsg2').textContent='Dostop do mape ni odobren.'; return;} }
+      var p=await dirPerm(ask);
+      if(!p){ if(ask) $('lMsg2').textContent='Dostop do mape ni odobren.'; return; }
       var hs=[]; await dirWalk(dirH,0,hs);
       var have={}, sk=dirSkips(); lessons().forEach(function(x){have[x.id]=1;});
       var nw=[]; for(var i=0;i<hs.length;i++){ var f=await hs[i].getFile(), id='lf:'+f.name+':'+f.size; if(!have[id]&&!sk[id]){ have[id]=1; nw.push({h:hs[i],f:f,id:id}); } }
       if(nw.length) addDirFiles(nw);
-      $('lMsg2').textContent='Mapa '+dirH.name+': novih '+nw.length+', vseh '+hs.length;
+      $('lMsg2').textContent='Mapa '+dirH.name+': novih '+nw.length+', vseh '+hs.length+(p==='rw'?'':' (samo branje: zanke se ne zapisujejo v mapo)');
+      loopsSync();
     }catch(err){ $('lMsg2').textContent='Mapa: '+(err&&err.message||err); }
     finally{ dirBusy=false; }
   }
   async function dirPick(){
     try{
-      var h=await window.showDirectoryPicker({id:'bass-lab-dir',mode:'read'});
+      var h=await window.showDirectoryPicker({id:'bass-lab-dir',mode:'readwrite'});
       dirH=h; idbPutS('f',DIRK,h); dirUI(); await dirScan(true);
     }catch(err){ if(err&&err.name!=='AbortError') $('lMsg2').textContent='Mape ni mogoče izbrati: '+(err.message||err); }
   }
   $('lDirBtn').addEventListener('click',function(){ if(dirH) dirScan(true); else dirPick(); });
   $('lDirChg').addEventListener('click',dirPick);
   if(window.showDirectoryPicker) idbGetS('f',DIRK,function(h){ if(h&&h.kind==='directory'){dirH=h; dirUI(); dirScan(false);} else dirUI(); });
+  // ---- loops sync: every loop has id (i) + time (u); deleted ones are tombstones; per-loop last-write-wins merge.
+  // Transports: <chosen folder>/loops/loops.json (PC) and a GitHub file reusing the token/repo configured in Daily (key daily.gh).
+  var PENDK='bass-lab-loops-pend', TOMBK='bass-lab-loops-tomb', GHP='bass-lab-loops.json', lsBusy=false, lsTm=0;
+  function newLoopId(){return Date.now().toString(36)+Math.random().toString(36).slice(2,6);}
+  function addTomb(l){ if(!l||!l.i) return; var t=lsGet(TOMBK,{}); t[l.i]=Date.now(); try{localStorage.setItem(TOMBK,JSON.stringify(t));}catch(err){} }
+  function loopsChanged(){ clearTimeout(lsTm); lsTm=setTimeout(function(){loopsSync();},2500); }
+  function loopDoc(){
+    var a=lessons(), items={}, fix=false, pend=lsGet(PENDK,{});
+    a.forEach(function(x){ (x.loops||[]).forEach(function(l){ if(!l.i){l.i=newLoopId(); l.u=1; fix=true;} }); });
+    if(fix) putLessons(a);
+    a.forEach(function(x){ if(x.loops&&x.loops.length){ var o=items[x.id]={}; x.loops.forEach(function(l){o[l.i]=l;}); } });
+    Object.keys(pend).forEach(function(id){ var o=items[id]=items[id]||{}; Object.keys(pend[id]).forEach(function(k){ if(!o[k]||(o[k].u||0)<(pend[id][k].u||0)) o[k]=pend[id][k]; }); });
+    return {v:1,items:items,tomb:lsGet(TOMBK,{})};
+  }
+  function mergeDocs(A,B){
+    var tomb={}, items={};
+    [A,B].forEach(function(D){ var t=(D&&D.tomb)||{}; Object.keys(t).forEach(function(k){ tomb[k]=Math.max(tomb[k]||0,t[k]); }); });
+    [A,B].forEach(function(D){ var it=(D&&D.items)||{}; Object.keys(it).forEach(function(id){ var o=items[id]=items[id]||{}; Object.keys(it[id]).forEach(function(k){ var l=it[id][k]; if(!l||typeof l.a!=='number'||typeof l.b!=='number') return; if(!o[k]||(o[k].u||0)<(l.u||0)) o[k]=l; }); }); });
+    Object.keys(items).forEach(function(id){ Object.keys(items[id]).forEach(function(k){ if(tomb[k]&&tomb[k]>=(items[id][k].u||0)) delete items[id][k]; }); if(!Object.keys(items[id]).length) delete items[id]; });
+    return {v:1,items:items,tomb:tomb};
+  }
+  function docSig(D){ return JSON.stringify([Object.keys(D.items).sort().map(function(id){return [id,Object.keys(D.items[id]).sort().map(function(k){return [k,D.items[id][k].u||0];})];}), Object.keys(D.tomb).sort().map(function(k){return [k,D.tomb[k]];})]); }
+  function applyDoc(D){
+    var a=lessons(), pend={}, have={}, ch=false;
+    a.forEach(function(x){have[x.id]=x;});
+    Object.keys(D.items).forEach(function(id){
+      var arr=Object.keys(D.items[id]).sort().map(function(k){return D.items[id][k];});
+      if(have[id]){ var cur=JSON.stringify((have[id].loops||[]).map(function(l){return [l.i,l.u];}).sort()), nw=JSON.stringify(arr.map(function(l){return [l.i,l.u];}).sort()); if(cur!==nw){have[id].loops=arr; ch=true;} }
+      else pend[id]=D.items[id];
+    });
+    a.forEach(function(x){ if(x.loops&&x.loops.length&&!D.items[x.id]){x.loops=[]; ch=true;} });
+    try{localStorage.setItem(PENDK,JSON.stringify(pend)); localStorage.setItem(TOMBK,JSON.stringify(D.tomb));}catch(err){}
+    if(ch){ putLessons(a); renderLessons(); if(pl) plUI(); }
+  }
+  function applyPend(){ var p=lsGet(PENDK,{}); if(!Object.keys(p).length) return; var d=loopDoc(); applyDoc(d); }
+  // folder transport
+  async function folderRead(){
+    try{ var ld=await dirH.getDirectoryHandle('loops'), fh=await ld.getFileHandle('loops.json'); return JSON.parse(await (await fh.getFile()).text()); }catch(err){ return null; }
+  }
+  async function folderWrite(D){
+    var ld=await dirH.getDirectoryHandle('loops',{create:true}), fh=await ld.getFileHandle('loops.json',{create:true}), w=await fh.createWritable();
+    await w.write(JSON.stringify(D,null,1)); await w.close();
+  }
+  // GitHub transport (config shared with Daily on the same origin)
+  function ghCfg(){ var c=lsGet('daily.gh',{}); return (c&&c.owner&&c.repo&&c.token)?c:null; }
+  function b64e(t){var b=new TextEncoder().encode(t), x=''; for(var i=0;i<b.length;i+=32768) x+=String.fromCharCode.apply(null,b.subarray(i,i+32768)); return btoa(x);}
+  function b64d(t){return new TextDecoder().decode(Uint8Array.from(atob(t.replace(/\s/g,'')),function(c){return c.charCodeAt(0);}));}
+  function ghUrl(c){return 'https://api.github.com/repos/'+encodeURIComponent(c.owner)+'/'+encodeURIComponent(c.repo)+'/contents/'+GHP;}
+  function ghH(c){return {Authorization:'Bearer '+c.token,Accept:'application/vnd.github+json'};}
+  async function ghGet(c){
+    var r=await fetch(ghUrl(c),{headers:ghH(c),cache:'no-store'});
+    if(r.status===404) return {sha:null,data:null};
+    if(!r.ok) throw new Error('GitHub '+r.status);
+    var j=await r.json(); return {sha:j.sha,data:j.content?JSON.parse(b64d(j.content)):null};
+  }
+  async function ghPut(c,D,sha){
+    var body={message:'bass-lab loops '+new Date().toISOString().slice(0,16),content:b64e(JSON.stringify(D))}; if(sha) body.sha=sha;
+    var h=ghH(c); h['Content-Type']='application/json';
+    var r=await fetch(ghUrl(c),{method:'PUT',headers:h,body:JSON.stringify(body)});
+    if(r.status===409||r.status===422) return false; if(!r.ok) throw new Error('GitHub '+r.status); return true;
+  }
+  async function loopsSync(){
+    if(lsBusy) return; lsBusy=true; var note=[];
+    try{
+      var M=loopDoc(), perm=null;
+      if(dirH){ try{ perm=await dirPerm(false); }catch(err){} }
+      if(perm){ var F=await folderRead(); if(F) M=mergeDocs(M,F); }
+      var c=ghCfg(), gh=null;
+      if(c){ for(var t=0;t<3;t++){ var g=await ghGet(c); var M2=g.data?mergeDocs(M,g.data):M; var same=g.data&&docSig(M2)===docSig(g.data); if(same){M=M2; gh='ok'; break;} if(await ghPut(c,M2,g.sha)){M=M2; gh='ok'; break;} } if(!gh) throw new Error('GitHub: konflikt'); note.push('GitHub ✓'); }
+      applyDoc(M);
+      if(perm==='rw'){ await folderWrite(M); note.push('mapa loops ✓'); }
+      else if(dirH) note.push('mapa: ni pravice pisanja');
+      if(note.length) $('lMsg2').textContent='Zanke: '+note.join(', ');
+    }catch(err){ $('lMsg2').textContent='Zanke: napaka — '+(err&&err.message||err); }
+    finally{ lsBusy=false; }
+  }
+  setTimeout(function(){ if(ghCfg()||dirH) loopsSync(); },3000);
   setTimeout(regenThumbs,1500);
-  document.addEventListener('visibilitychange',function(){if(!document.hidden){ importInbox(); dirScan(false); }});
+  document.addEventListener('visibilitychange',function(){if(!document.hidden){ importInbox(); dirScan(false); if(ghCfg()) loopsSync(); }});
   $('lList').addEventListener('click',function(ev){
     var b=ev.target.closest('button');
     if(!b){var rw=ev.target.closest('[data-row]'); if(rw) openLesson(rw.dataset.row); return;}
@@ -1343,6 +1461,19 @@ input,textarea{-webkit-user-select:text;user-select:text}
     if(pl.loop&&pl.a!=null&&(t<pl.a||t>pl.b)){pl.loop=false; plUI();}
     if(pl.eng){ if(!pl.eng.stepTo(t)) return; } else { try{$('lpVid').currentTime=t;}catch(err){} }
   }
+  document.addEventListener('keydown',function(e){
+    if(!pl||pl.kind!=='file'||e.ctrlKey||e.metaKey||e.altKey) return;
+    var tg=e.target||{}, tn=tg.tagName||'';
+    if(tn==='TEXTAREA'||tn==='SELECT'||(tn==='INPUT'&&tg.type!=='range')) return;
+    if((e.key===' '||e.code==='Space')&&tn!=='BUTTON'){e.preventDefault(); if(!e.repeat) togglePlay(); return;}
+    if((e.key===' '||e.code==='Space')&&tn==='BUTTON'){e.preventDefault(); if(!e.repeat) togglePlay(); return;}
+    if(e.key==='ArrowRight'){e.preventDefault(); frameStep(1);}
+    else if(e.key==='ArrowLeft'){e.preventDefault(); frameStep(-1);}
+  });
+  document.addEventListener('keyup',function(e){
+    if(!pl||pl.kind!=='file') return; var tn=(e.target&&e.target.tagName)||'';
+    if((e.key===' '||e.code==='Space')&&tn!=='TEXTAREA'&&tn!=='SELECT'&&!(tn==='INPUT'&&e.target.type!=='range')) e.preventDefault();   // stop a focused button from also "clicking"
+  });
   [['lpFb',-1],['lpFf',1]].forEach(function(c){
     var el=$(c[0]), h1=null, h2=null;
     function stop(){clearTimeout(h1); clearInterval(h2); h1=h2=null;}
@@ -1363,14 +1494,14 @@ input,textarea{-webkit-user-select:text;user-select:text}
   $('lpRates').addEventListener('click',function(ev){var b=ev.target.closest('button'); if(b&&pl) setRate(+b.dataset.rate);});
   $('lpSave').addEventListener('click',function(){
     if(!pl||pl.a==null||pl.b==null||pl.b<=pl.a) return;
-    var a=lessons(); a.forEach(function(x){if(x.id===pl.id){x.loops=(x.loops||[]).concat([{n:$('lpName').value.trim()||('Zanka '+((x.loops||[]).length+1)),a:pl.a,b:pl.b,r:pl.rate,p:pl.pitch||0}]);}});
-    putLessons(a); $('lpName').value=''; plUI(); renderLessons();
+    var a=lessons(); a.forEach(function(x){if(x.id===pl.id){x.loops=(x.loops||[]).concat([{n:$('lpName').value.trim()||('Zanka '+((x.loops||[]).length+1)),a:pl.a,b:pl.b,r:pl.rate,p:pl.pitch||0,i:newLoopId(),u:Date.now()}]);}});
+    putLessons(a); loopsChanged(); $('lpName').value=''; plUI(); renderLessons();
   });
   $('lpLoops').addEventListener('click',function(ev){
     var b=ev.target.closest('button'); if(!b||!b.dataset.lp||!pl) return;
     var a=lessons(), it=null; a.forEach(function(x){if(x.id===pl.id) it=x;}); if(!it) return;
     var l=it.loops[+b.dataset.i]; if(!l) return;
-    if(b.dataset.lp==='del'){it.loops.splice(+b.dataset.i,1); putLessons(a); plUI(); renderLessons(); return;}
+    if(b.dataset.lp==='del'){var dl=it.loops.splice(+b.dataset.i,1)[0]; if(dl) addTomb(dl); putLessons(a); loopsChanged(); plUI(); renderLessons(); return;}
     pl.a=l.a; pl.b=l.b; pl.loop=true; pl.pitch=pl.eng?(l.p||0):0; setRate(l.r||1);
     try{pl.ad.seek(pl.a); pl.ad.play();}catch(err){}
     plUI();
