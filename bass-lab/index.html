@@ -179,7 +179,7 @@ input,textarea{-webkit-user-select:text;user-select:text}
     <div id="lpLoops" class="chips"></div>
     <div id="lpPitchRow" class="ctlrow" hidden style="gap:4px"><span class="gl">Višina</span><button id="lpPm" class="btn sm" type="button" aria-label="Poltón nižje">&minus;</button><span id="lpPv" class="pos">0</span><button id="lpPp" class="btn sm" type="button" aria-label="Poltón više">+</button><span class="gl" style="margin-left:10px">Slika</span><button id="lpSM" class="btn sm" type="button" aria-label="Slika nazaj 100 ms">&minus;100</button><button id="lpSm" class="btn sm" type="button" aria-label="Slika nazaj 10 ms">&minus;10</button><span id="lpSv" class="pos">0</span><button id="lpSp" class="btn sm" type="button" aria-label="Slika naprej 10 ms">+10</button><button id="lpSP" class="btn sm" type="button" aria-label="Slika naprej 100 ms">+100</button></div>
   </div>
-  <div class="ctlrow" id="lFileRow"><button id="lFileBtn" class="btn" type="button">Preveri nove datoteke</button><input id="lFile" type="file" accept="video/*,audio/*" multiple hidden><a class="btn" style="text-decoration:none" href="loop.html">Zanka na YouTube</a><span id="lMsg2" class="muted" style="font-size:13px"></span></div>
+  <div class="ctlrow" id="lFileRow"><button id="lFileBtn" class="btn" type="button">Preveri nove datoteke</button><input id="lFile" type="file" accept="video/*,audio/*" multiple hidden><a class="btn" style="text-decoration:none" href="loop.html">Zanka na YouTube</a><button id="lDirBtn" class="btn" type="button" hidden>Izberi mapo</button><button id="lDirChg" class="btn sm" type="button" hidden>Druga mapa</button><span id="lMsg2" class="muted" style="font-size:13px"></span></div>
   <div id="lList"></div>
 </main>
 <div id="view-ritem" hidden><iframe id="rf" title="Ritem" allow="microphone"></iframe></div>
@@ -252,7 +252,7 @@ input,textarea{-webkit-user-select:text;user-select:text}
     {notes:[N(1,3),N(2,5),N(3,4),N(0,12)]}   // Cmaj7
   ]};
   var exp={all:false,part:false};
-  var VER='1.51', KEY='bass-lab-v2', SKEY='bass-lab-snaps';
+  var VER='1.52', KEY='bass-lab-v2', SKEY='bass-lab-snaps';
   function save(){try{localStorage.setItem(KEY,JSON.stringify({cur:st.cur,sel:st.sel,pos:st.pos,feel:st.feel,win:st.win,proj:st.proj,sections:st.sections}));}catch(err){}}
   function validSec(c){
     return c&&Array.isArray(c.notes)&&c.notes.every(function(n){return n&&n.s>=0&&n.s<4&&n.f>=0&&n.f<=NF;});
@@ -1240,8 +1240,46 @@ input,textarea{-webkit-user-select:text;user-select:text}
     });
   }
   importInbox();
+  // PC: watched folder (File System Access API). Files are copied into the library like picked ones; originals stay in the folder.
+  var DIRK='dir:handle', DIRSKIP='bass-lab-dir-skip', dirH=null, dirBusy=false;
+  function dirSkips(){try{return JSON.parse(localStorage.getItem(DIRSKIP)||'{}');}catch(err){return {};}}
+  function dirSkip(id){try{var o=dirSkips(); o[id]=1; localStorage.setItem(DIRSKIP,JSON.stringify(o));}catch(err){}}
+  var MEDIA=/\.(mp4|m4v|mov|webm|mkv|avi|3gp|mp3|wav|m4a|aac|ogg|oga|opus|flac)$/i;
+  function dirUI(){
+    var ok=!!window.showDirectoryPicker; $('lDirBtn').hidden=!ok; $('lDirChg').hidden=!(ok&&dirH);
+    $('lDirBtn').textContent=dirH?'Osveži mapo: '+dirH.name:'Izberi mapo';
+  }
+  async function dirWalk(h,depth,out){
+    for await (var e of h.values()){
+      if(e.name[0]==='.') continue;
+      if(e.kind==='directory'){ if(depth<3) await dirWalk(e,depth+1,out); }
+      else if(MEDIA.test(e.name)) out.push(e);
+    }
+  }
+  async function dirScan(ask){
+    if(!dirH||dirBusy) return; dirBusy=true;
+    try{
+      var p=await dirH.queryPermission({mode:'read'});
+      if(p!=='granted'){ if(!ask){return;} p=await dirH.requestPermission({mode:'read'}); if(p!=='granted'){$('lMsg2').textContent='Dostop do mape ni odobren.'; return;} }
+      var hs=[]; await dirWalk(dirH,0,hs);
+      var have={}, sk=dirSkips(); lessons().forEach(function(x){have[x.id]=1;});
+      var nw=[]; for(var i=0;i<hs.length;i++){ var f=await hs[i].getFile(), id='lf:'+f.name+':'+f.size; if(!have[id]&&!sk[id]) nw.push(f); }
+      if(nw.length) addFiles(nw,null);
+      $('lMsg2').textContent='Mapa '+dirH.name+': novih '+nw.length+', vseh '+hs.length;
+    }catch(err){ $('lMsg2').textContent='Mapa: '+(err&&err.message||err); }
+    finally{ dirBusy=false; }
+  }
+  async function dirPick(){
+    try{
+      var h=await window.showDirectoryPicker({id:'bass-lab-dir',mode:'read'});
+      dirH=h; idbPutS('f',DIRK,h); dirUI(); await dirScan(true);
+    }catch(err){ if(err&&err.name!=='AbortError') $('lMsg2').textContent='Mape ni mogoče izbrati: '+(err.message||err); }
+  }
+  $('lDirBtn').addEventListener('click',function(){ if(dirH) dirScan(true); else dirPick(); });
+  $('lDirChg').addEventListener('click',dirPick);
+  if(window.showDirectoryPicker) idbGetS('f',DIRK,function(h){ if(h&&h.kind==='directory'){dirH=h; dirUI(); dirScan(false);} else dirUI(); });
   setTimeout(regenThumbs,1500);
-  document.addEventListener('visibilitychange',function(){if(!document.hidden) importInbox();});
+  document.addEventListener('visibilitychange',function(){if(!document.hidden){ importInbox(); dirScan(false); }});
   $('lList').addEventListener('click',function(ev){
     var b=ev.target.closest('button');
     if(!b){var rw=ev.target.closest('[data-row]'); if(rw) openLesson(rw.dataset.row); return;}
@@ -1256,7 +1294,7 @@ input,textarea{-webkit-user-select:text;user-select:text}
       var a=lessons(), it=null; a.forEach(function(x){if(x.id===id) it=x;}); if(!it) return;
       var t=window.prompt('Ime lekcije',it.t||''); if(t==null) return; it.t=t.trim(); putLessons(a); renderLessons(); return;
     }
-    if(act==='purge') guard(b,true,function(){if(pl&&pl.id===id) closePlayer(); delete LF[id]; idbDel(id); putLessons(lessons().filter(function(x){return x.id!==id;})); setL(id,null);});
+    if(act==='purge') guard(b,true,function(){if(pl&&pl.id===id) closePlayer(); delete LF[id]; idbDel(id); dirSkip(id); putLessons(lessons().filter(function(x){return x.id!==id;})); setL(id,null);});
   });
   function pushLv(){try{if(!(history.state&&history.state.bl)) history.pushState({bl:1},'');}catch(err){}}
   window.addEventListener('popstate',function(){if(pl) closePlayer(true);});
