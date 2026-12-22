@@ -160,9 +160,10 @@ body{background:var(--bg);color:var(--ink);font:15px/1.4 var(--font-body);-webki
 </main>
 <main class="wrap" id="view-less" hidden>
   <div id="lPlayer" class="panel" hidden>
-    <div class="ctlrow" style="justify-content:space-between"><b id="lpTitle" style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap"></b><button id="lpClose" class="btn sm" type="button" aria-label="Zapri">&#215;</button></div>
+    <div class="ctlrow" style="justify-content:flex-start"><b id="lpTitle" style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;order:2;flex:1;margin-left:10px"></b><button id="lpClose" class="btn" type="button" aria-label="Nazaj na seznam">&#8249; Nazaj</button><button id="lpFav" class="btn" type="button" aria-label="Priljubljeno" style="order:3;margin-left:8px">&#9734;</button></div>
     <div id="lpBox" style="width:100%;background:#000;border-radius:8px"><div id="lpYt"></div></div>
-    <canvas id="lpWave" hidden style="width:100%;height:120px;background:#000;border-radius:8px;margin-top:6px;touch-action:none"></canvas>
+    <div id="lpWRow" class="ctlrow" hidden><button id="lpLock" class="btn sm" type="button" aria-pressed="true">Valovanje zaklenjeno</button><button id="lpHide" class="btn sm" type="button">Skrij valovanje</button></div>
+    <canvas id="lpWave" hidden style="width:100%;height:120px;background:#000;border-radius:8px;margin-top:6px;touch-action:pan-y;display:block;width:calc(100% - 48px)"></canvas>
     <div id="lpErr" class="muted" hidden></div>
     <div id="lpPitchRow" class="ctlrow" hidden><button id="lpPlay" class="btn primary" type="button">&#9654;/&#10074;&#10074;</button><span class="gl">Višina</span><button id="lpPm" class="btn sm" type="button" aria-label="Poltón nižje">&minus;</button><span id="lpPv" class="pos">0</span><button id="lpPp" class="btn sm" type="button" aria-label="Poltón više">+</button><span class="gl" style="margin-left:10px">Zoom</span><button id="lpZm" class="btn sm" type="button">&minus;</button><button id="lpZp" class="btn sm" type="button">+</button><button id="lpClr" class="btn sm" type="button">Brez zanke</button><span class="gl" style="margin-left:10px">Slika</span><button id="lpSm" class="btn sm" type="button" aria-label="Slika nazaj">&minus;</button><span id="lpSv" class="pos">0</span><button id="lpSp" class="btn sm" type="button" aria-label="Slika naprej">+</button></div>
     <div class="ctlrow">
@@ -178,7 +179,7 @@ body{background:var(--bg);color:var(--ink);font:15px/1.4 var(--font-body);-webki
     <div class="ctlrow"><input id="lpName" type="text" placeholder="Ime zanke (neobvezno)" autocomplete="off" style="flex:1 1 140px;font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:5px 9px;min-width:0"><button id="lpSave" class="btn sm" type="button">Shrani zanko</button></div>
     <div id="lpLoops" class="chips"></div>
   </div>
-  <div class="ctlrow"><button id="lFileBtn" class="btn" type="button">Preveri nove datoteke</button><input id="lFile" type="file" accept="video/*,audio/*" multiple hidden><a class="btn" style="text-decoration:none" href="loop.html">Zanka na YouTube</a><span id="lMsg2" class="muted" style="font-size:13px"></span></div>
+  <div class="ctlrow" id="lFileRow"><button id="lFileBtn" class="btn" type="button">Preveri nove datoteke</button><input id="lFile" type="file" accept="video/*,audio/*" multiple hidden><a class="btn" style="text-decoration:none" href="loop.html">Zanka na YouTube</a><span id="lMsg2" class="muted" style="font-size:13px"></span></div>
   <div id="lList"></div>
 </main>
 <div id="view-ritem" hidden><iframe id="rf" title="Ritem" allow="microphone"></iframe></div>
@@ -251,7 +252,7 @@ body{background:var(--bg);color:var(--ink);font:15px/1.4 var(--font-body);-webki
     {notes:[N(1,3),N(2,5),N(3,4),N(0,12)]}   // Cmaj7
   ]};
   var exp={all:false,part:false};
-  var VER='1.42', KEY='bass-lab-v2', SKEY='bass-lab-snaps';
+  var VER='1.43', KEY='bass-lab-v2', SKEY='bass-lab-snaps';
   function save(){try{localStorage.setItem(KEY,JSON.stringify({cur:st.cur,sel:st.sel,pos:st.pos,feel:st.feel,win:st.win,proj:st.proj,sections:st.sections}));}catch(err){}}
   function validSec(c){
     return c&&Array.isArray(c.notes)&&c.notes.every(function(n){return n&&n.s>=0&&n.s<4&&n.f>=0&&n.f<=NF;});
@@ -866,15 +867,18 @@ body{background:var(--bg);color:var(--ink);font:15px/1.4 var(--font-body);-webki
       }).catch(function(){});
     }catch(err){}
   }
-  function closePlayer(){
+  function lessonView(open){$('lList').style.display=open?'none':''; $('lFileRow').style.display=open?'none':''; if(open) window.scrollTo(0,0);}
+  function closePlayer(nh){
     if(pl&&pl.ps){try{pl.ps.dispose();}catch(err){}}
-    $('lpWave').hidden=true; $('lpPitchRow').hidden=true;
+    $('lpWave').hidden=true; $('lpPitchRow').hidden=true; $('lpWRow').hidden=true; lessonView(false);
+    if(nh!==true&&history.state&&history.state.bl){try{history.back();}catch(err){}}
     if(pl){clearInterval(pl.t); if(pl.url){try{URL.revokeObjectURL(pl.url);}catch(err){}} try{pl.ad&&pl.ad.destroy();}catch(err){} pl=null;}
     $('lPlayer').hidden=true; $('lpBox').innerHTML='<div id="lpYt"></div>';
   }
   function plItem(){var r=null; if(pl) lessons().forEach(function(x){if(x.id===pl.id) r=x;}); return r;}
   function plUI(){
     if(!pl) return;
+    var fv=!!favs()[pl.id]; $('lpFav').innerHTML=fv?'&#9733;':'&#9734;'; $('lpFav').setAttribute('aria-pressed',String(fv));
     $('lpAv').textContent=ft(pl.a); $('lpBv').textContent=ft(pl.b);
     $('lpLoop').setAttribute('aria-pressed',String(pl.loop)); $('lpPv').textContent=(pl.pitch>0?'+':'')+(pl.pitch||0);
     $('lpRates').innerHTML=pl.kind==='fb'?'<span class="muted" style="font-size:13px">ni na voljo pri Facebooku</span>':[0.25,0.5,0.75,1].map(function(r){return '<button class="chip sm" type="button" data-rate="'+r+'" aria-pressed="'+(pl.rate===r)+'">'+r+'×</button>';}).join('');
@@ -1016,7 +1020,9 @@ body{background:var(--bg);color:var(--ink);font:15px/1.4 var(--font-body);-webki
     return e;
   }
   function waveInit(fl,vd){
-    var cv=$('lpWave'), id=pl.id; cv.hidden=false; $('lpPitchRow').hidden=false;
+    var cv=$('lpWave'), id=pl.id; cv.hidden=false; $('lpPitchRow').hidden=false; $('lpWRow').hidden=false;
+    pl.wlock=true; pl.whide=false; cv.style.touchAction='pan-y'; $('lpLock').setAttribute('aria-pressed','true'); $('lpLock').textContent='Valovanje zaklenjeno'; $('lpHide').textContent='Skrij valovanje';
+    pl.lockUI=function(){cv.style.touchAction=pl.wlock?'pan-y':'none'; $('lpLock').setAttribute('aria-pressed',String(pl.wlock)); $('lpLock').textContent=pl.wlock?'Valovanje zaklenjeno':'Valovanje odklenjeno (urejanje)'; cv.hidden=pl.whide; $('lpHide').textContent=pl.whide?'Pokaži valovanje':'Skrij valovanje';};
     var peaks=null, N=4000, vz=1, v0=0, dn=null;
     function dur(){return vd.duration&&isFinite(vd.duration)?vd.duration:0;}
     function span(){return dur()/vz;}
@@ -1045,7 +1051,7 @@ body{background:var(--bg);color:var(--ink);font:15px/1.4 var(--font-body);-webki
     pl.setPeaks=function(p){peaks=p;};
     pl.zoom=function(f){vz=Math.max(1,Math.min(32,vz*f));};
     cv.onpointerdown=function(ev){
-      if(!dur()) return; var t=tAt(ev), r=cv.getBoundingClientRect(), px=ev.clientX-r.left, mode='new';
+      if(!dur()||pl.wlock) return; var t=tAt(ev), r=cv.getBoundingClientRect(), px=ev.clientX-r.left, mode='new';
       if(pl.a!=null&&pl.b!=null){
         if(Math.abs(px-X(pl.a))<24) mode='a'; else if(Math.abs(px-X(pl.b))<24) mode='b';
       }
@@ -1072,8 +1078,8 @@ body{background:var(--bg);color:var(--ink);font:15px/1.4 var(--font-body);-webki
     var it=null; lessons().forEach(function(x){if(x.id===id) it=x;}); if(!it) return;
     if(it.lf){
       var fl=LF[id]; if(!fl){idbGet(id,function(f){if(f){LF[id]=f; openLesson(id);} else {pendId=id; $('lFile').click();}}); return;}
-      closePlayer();
-      $('lPlayer').hidden=false; $('lpErr').hidden=true; $('lpTitle').textContent=it.t;
+      closePlayer(true);
+      $('lPlayer').hidden=false; lessonView(true); pushLv(); $('lpErr').hidden=true; $('lpTitle').textContent=it.t;
       $('lpBox').style.cssText='width:100%;background:#000;border-radius:8px';
       $('lpBox').innerHTML='<div id="lpWrap" style="position:relative"><video id="lpVid" playsinline disablepictureinpicture controlslist="nofullscreen noremoteplayback" style="width:100%;max-height:50vh;background:#000;border-radius:8px;display:block"></video></div>';
       var vd=$('lpVid'); vd.src=URL.createObjectURL(fl); $('lpWrap').onclick=togglePlay;
@@ -1107,8 +1113,8 @@ body{background:var(--bg);color:var(--ink);font:15px/1.4 var(--font-body);-webki
       return;
     }
     var fb=!it.v; if(fb&&!isFb(it.url)) return;
-    closePlayer();
-    $('lPlayer').hidden=false; $('lpErr').hidden=true; $('lpTitle').textContent=it.t||(fb?hostOf(it.url):'YouTube video');
+    closePlayer(true);
+    $('lPlayer').hidden=false; lessonView(true); pushLv(); $('lpErr').hidden=true; $('lpTitle').textContent=it.t||(fb?hostOf(it.url):'YouTube video');
     $('lpBox').style.cssText=fb?'width:100%;background:#000;border-radius:8px':'aspect-ratio:16/9;width:min(100%,calc(46vh*16/9));background:#000;border-radius:8px;margin:0 auto';
     pl={id:id,kind:fb?'fb':'yt',a:null,b:null,loop:false,rate:1,ad:null,t:null};
     plUI();
@@ -1195,7 +1201,9 @@ body{background:var(--bg);color:var(--ink);font:15px/1.4 var(--font-body);-webki
     }
     if(act==='purge') guard(b,true,function(){if(pl&&pl.id===id) closePlayer(); delete LF[id]; idbDel(id); putLessons(lessons().filter(function(x){return x.id!==id;})); setL(id,null);});
   });
-  $('lpClose').addEventListener('click',closePlayer);
+  function pushLv(){try{if(!(history.state&&history.state.bl)) history.pushState({bl:1},'');}catch(err){}}
+  window.addEventListener('popstate',function(){if(pl) closePlayer(true);});
+  $('lpClose').addEventListener('click',function(){closePlayer();});
   $('lpA').addEventListener('click',function(){var t=cur(); if(t!=null&&pl){pl.a=Math.round(t*10)/10; plUI();}});
   $('lpB').addEventListener('click',function(){var t=cur(); if(t!=null&&pl){pl.b=Math.round(t*10)/10; plUI();}});
   $('lpAm').addEventListener('click',function(){nudge('a',-0.5);}); $('lpAp').addEventListener('click',function(){nudge('a',0.5);});
@@ -1210,6 +1218,9 @@ body{background:var(--bg);color:var(--ink);font:15px/1.4 var(--font-body);-webki
   function setSo(v){if(!pl) return; pl.so=Math.max(-1000,Math.min(1000,v)); $('lpSv').textContent=pl.so; try{localStorage.setItem('bass-lab-sync',String(pl.so));}catch(err){}}
   $('lpSm').addEventListener('click',function(){setSo((pl&&pl.so||0)-40);});
   $('lpSp').addEventListener('click',function(){setSo((pl&&pl.so||0)+40);});
+  $('lpFav').addEventListener('click',function(){if(pl){toggleFav(pl.id); plUI();}});
+  $('lpLock').addEventListener('click',function(){if(pl&&pl.lockUI){pl.wlock=!pl.wlock; pl.lockUI();}});
+  $('lpHide').addEventListener('click',function(){if(pl&&pl.lockUI){pl.whide=!pl.whide; pl.lockUI();}});
   $('lpZp').addEventListener('click',function(){if(pl&&pl.zoom) pl.zoom(2);});
   $('lpZm').addEventListener('click',function(){if(pl&&pl.zoom) pl.zoom(.5);});
   $('lpClr').addEventListener('click',function(){if(pl){pl.a=null; pl.b=null; pl.loop=false; plUI();}});
