@@ -165,7 +165,7 @@ body{background:var(--bg);color:var(--ink);font:15px/1.4 var(--font-body);-webki
     <div id="lpWRow" class="ctlrow" hidden><button id="lpLock" class="btn sm" type="button" aria-pressed="true">Valovanje zaklenjeno</button><button id="lpHide" class="btn sm" type="button">Skrij valovanje</button></div>
     <canvas id="lpWave" hidden style="width:100%;height:120px;background:#000;border-radius:8px;margin-top:6px;touch-action:pan-y;display:block;width:calc(100% - 48px)"></canvas>
     <div id="lpErr" class="muted" hidden></div>
-    <div id="lpPitchRow" class="ctlrow" hidden><button id="lpPlay" class="btn primary" type="button">&#9654;/&#10074;&#10074;</button><span class="gl">Višina</span><button id="lpPm" class="btn sm" type="button" aria-label="Poltón nižje">&minus;</button><span id="lpPv" class="pos">0</span><button id="lpPp" class="btn sm" type="button" aria-label="Poltón više">+</button><span class="gl" style="margin-left:10px">Zoom</span><button id="lpZm" class="btn sm" type="button">&minus;</button><button id="lpZp" class="btn sm" type="button">+</button><button id="lpClr" class="btn sm" type="button">Brez zanke</button><span class="gl" style="margin-left:10px">Slika</span><button id="lpSm" class="btn sm" type="button" aria-label="Slika nazaj">&minus;</button><span id="lpSv" class="pos">0</span><button id="lpSp" class="btn sm" type="button" aria-label="Slika naprej">+</button></div>
+    <div id="lpPitchRow" class="ctlrow" hidden><button id="lpPlay" class="btn primary" type="button">&#9654;/&#10074;&#10074;</button><span class="gl">Višina</span><button id="lpPm" class="btn sm" type="button" aria-label="Poltón nižje">&minus;</button><span id="lpPv" class="pos">0</span><button id="lpPp" class="btn sm" type="button" aria-label="Poltón više">+</button><span class="gl" style="margin-left:10px">Zoom</span><button id="lpZm" class="btn sm" type="button">&minus;</button><button id="lpZp" class="btn sm" type="button">+</button><button id="lpClr" class="btn sm" type="button">Brez zanke</button><span class="gl" style="margin-left:10px">Slika</span><button id="lpSM" class="btn sm" type="button" aria-label="Slika nazaj 100 ms">&minus;100</button><button id="lpSm" class="btn sm" type="button" aria-label="Slika nazaj 10 ms">&minus;10</button><span id="lpSv" class="pos">0</span><button id="lpSp" class="btn sm" type="button" aria-label="Slika naprej 10 ms">+10</button><button id="lpSP" class="btn sm" type="button" aria-label="Slika naprej 100 ms">+100</button></div>
     <div class="ctlrow">
       <button id="lpA" class="btn sm" type="button">A = zdaj</button><span id="lpAv" class="pos">–</span>
       <button id="lpAm" class="btn sm" type="button" aria-label="A minus">&minus;</button><button id="lpAp" class="btn sm" type="button" aria-label="A plus">+</button>
@@ -252,7 +252,7 @@ body{background:var(--bg);color:var(--ink);font:15px/1.4 var(--font-body);-webki
     {notes:[N(1,3),N(2,5),N(3,4),N(0,12)]}   // Cmaj7
   ]};
   var exp={all:false,part:false};
-  var VER='1.43', KEY='bass-lab-v2', SKEY='bass-lab-snaps';
+  var VER='1.44', KEY='bass-lab-v2', SKEY='bass-lab-snaps';
   function save(){try{localStorage.setItem(KEY,JSON.stringify({cur:st.cur,sel:st.sel,pos:st.pos,feel:st.feel,win:st.win,proj:st.proj,sections:st.sections}));}catch(err){}}
   function validSec(c){
     return c&&Array.isArray(c.notes)&&c.notes.every(function(n){return n&&n.s>=0&&n.s<4&&n.f>=0&&n.f<=NF;});
@@ -1021,8 +1021,10 @@ body{background:var(--bg);color:var(--ink);font:15px/1.4 var(--font-body);-webki
   }
   function waveInit(fl,vd){
     var cv=$('lpWave'), id=pl.id; cv.hidden=false; $('lpPitchRow').hidden=false; $('lpWRow').hidden=false;
-    pl.wlock=true; pl.whide=false; cv.style.touchAction='pan-y'; $('lpLock').setAttribute('aria-pressed','true'); $('lpLock').textContent='Valovanje zaklenjeno'; $('lpHide').textContent='Skrij valovanje';
-    pl.lockUI=function(){cv.style.touchAction=pl.wlock?'pan-y':'none'; $('lpLock').setAttribute('aria-pressed',String(pl.wlock)); $('lpLock').textContent=pl.wlock?'Valovanje zaklenjeno':'Valovanje odklenjeno (urejanje)'; cv.hidden=pl.whide; $('lpHide').textContent=pl.whide?'Pokaži valovanje':'Skrij valovanje';};
+    pl.wmode=0; pl.whide=false; cv.style.touchAction='pan-y'; $('lpHide').textContent='Skrij valovanje';
+    var WL=['Valovanje: zaklenjeno (scroll)','Valovanje: iskanje (premik po videu)','Valovanje: urejanje zanke'];
+    pl.lockUI=function(){cv.style.touchAction=pl.wmode===0?'pan-y':'none'; $('lpLock').setAttribute('aria-pressed',String(pl.wmode>0)); $('lpLock').textContent=WL[pl.wmode]; cv.hidden=pl.whide; $('lpHide').textContent=pl.whide?'Pokaži valovanje':'Skrij valovanje';};
+    pl.lockUI();
     var peaks=null, N=4000, vz=1, v0=0, dn=null;
     function dur(){return vd.duration&&isFinite(vd.duration)?vd.duration:0;}
     function span(){return dur()/vz;}
@@ -1051,14 +1053,22 @@ body{background:var(--bg);color:var(--ink);font:15px/1.4 var(--font-body);-webki
     pl.setPeaks=function(p){peaks=p;};
     pl.zoom=function(f){vz=Math.max(1,Math.min(32,vz*f));};
     cv.onpointerdown=function(ev){
-      if(!dur()||pl.wlock) return; var t=tAt(ev), r=cv.getBoundingClientRect(), px=ev.clientX-r.left, mode='new';
+      if(!dur()||pl.wmode===0) return; var t=tAt(ev), r=cv.getBoundingClientRect(), px=ev.clientX-r.left, mode='new';
+      if(pl.wmode===1){dn={scrub:true,ts:0}; try{cv.setPointerCapture(ev.pointerId);}catch(err){} scrubTo(t,true); return;}
       if(pl.a!=null&&pl.b!=null){
         if(Math.abs(px-X(pl.a))<24) mode='a'; else if(Math.abs(px-X(pl.b))<24) mode='b';
       }
       pl.drag=true; dn={x:ev.clientX,t:t,sel:false,mode:mode}; try{cv.setPointerCapture(ev.pointerId);}catch(err){}
     };
+    function scrubTo(t,force){
+      var n=Date.now(); if(!force&&n-dn.ts<70) return; dn.ts=n; dn.last=t;
+      if(pl.loop&&pl.a!=null&&(t<pl.a||t>pl.b)){pl.loop=false; plUI();}
+      pl.ad.seek(t);
+    }
     cv.onpointermove=function(ev){
-      if(!dn||!pl) return; var t=Math.round(tAt(ev)*10)/10;
+      if(!dn||!pl) return;
+      if(dn.scrub){scrubTo(tAt(ev),false); return;}
+      var t=Math.round(tAt(ev)*10)/10;
       if(dn.mode==='a'){pl.a=Math.max(0,Math.min(t,pl.b-0.2)); plUI();}
       else if(dn.mode==='b'){pl.b=Math.min(dur(),Math.max(t,pl.a+0.2)); plUI();}
       else{
@@ -1066,8 +1076,10 @@ body{background:var(--bg);color:var(--ink);font:15px/1.4 var(--font-body);-webki
         if(dn.sel){var t0=Math.round(dn.t*10)/10; pl.a=Math.min(t0,t); pl.b=Math.max(t0,t); plUI();}
       }
     };
-    cv.onpointerup=function(){
+    cv.onpointercancel=function(){dn=null; if(pl) pl.drag=false;};
+    cv.onpointerup=function(ev){
       if(!dn||!pl) return;
+      if(dn.scrub){scrubTo(tAt(ev),true); dn=null; return;}
       pl.drag=false;
       if(dn.mode==='new'&&dn.sel&&pl.b>pl.a){pl.loop=true; plUI(); pl.ad.seek(pl.a); pl.ad.play();}
       else if(dn.mode==='new') pl.ad.seek(dn.t);
@@ -1216,10 +1228,12 @@ body{background:var(--bg);color:var(--ink);font:15px/1.4 var(--font-body);-webki
   });
   $('lpPlay').addEventListener('click',togglePlay);
   function setSo(v){if(!pl) return; pl.so=Math.max(-1000,Math.min(1000,v)); $('lpSv').textContent=pl.so; try{localStorage.setItem('bass-lab-sync',String(pl.so));}catch(err){}}
-  $('lpSm').addEventListener('click',function(){setSo((pl&&pl.so||0)-40);});
-  $('lpSp').addEventListener('click',function(){setSo((pl&&pl.so||0)+40);});
+  $('lpSm').addEventListener('click',function(){setSo((pl&&pl.so||0)-10);});
+  $('lpSp').addEventListener('click',function(){setSo((pl&&pl.so||0)+10);});
+  $('lpSM').addEventListener('click',function(){setSo((pl&&pl.so||0)-100);});
+  $('lpSP').addEventListener('click',function(){setSo((pl&&pl.so||0)+100);});
   $('lpFav').addEventListener('click',function(){if(pl){toggleFav(pl.id); plUI();}});
-  $('lpLock').addEventListener('click',function(){if(pl&&pl.lockUI){pl.wlock=!pl.wlock; pl.lockUI();}});
+  $('lpLock').addEventListener('click',function(){if(pl&&pl.lockUI){pl.wmode=(pl.wmode+1)%3; pl.lockUI();}});
   $('lpHide').addEventListener('click',function(){if(pl&&pl.lockUI){pl.whide=!pl.whide; pl.lockUI();}});
   $('lpZp').addEventListener('click',function(){if(pl&&pl.zoom) pl.zoom(2);});
   $('lpZm').addEventListener('click',function(){if(pl&&pl.zoom) pl.zoom(.5);});
