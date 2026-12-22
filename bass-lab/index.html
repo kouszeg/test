@@ -185,7 +185,7 @@ input,textarea{-webkit-user-select:text;user-select:text}
     <div id="lpLoops" class="chips"></div><div id="lpMsg" class="muted" style="font-size:12px"></div>
     <div id="lpPitchRow" class="ctlrow" hidden style="gap:4px"><span class="gl">Višina</span><button id="lpPm" class="btn sm" type="button" aria-label="Poltón nižje">&minus;</button><span id="lpPv" class="pos">0</span><button id="lpPp" class="btn sm" type="button" aria-label="Poltón više">+</button><span class="gl" style="margin-left:10px">Slika</span><button id="lpSM" class="btn sm" type="button" aria-label="Slika nazaj 100 ms">&minus;100</button><button id="lpSm" class="btn sm" type="button" aria-label="Slika nazaj 10 ms">&minus;10</button><span id="lpSv" class="pos">0</span><button id="lpSp" class="btn sm" type="button" aria-label="Slika naprej 10 ms">+10</button><button id="lpSP" class="btn sm" type="button" aria-label="Slika naprej 100 ms">+100</button></div>
   </div>
-  <div class="ctlrow" id="lFileRow"><button id="lFileBtn" class="btn" type="button">Preveri nove datoteke</button><input id="lFile" type="file" accept="video/*,audio/*" multiple hidden><button id="lDirBtn" class="btn" type="button" hidden>Izberi mapo</button><button id="lDirChg" class="btn sm" type="button" hidden>Druga mapa</button><span id="lMsg2" class="muted" style="font-size:13px"></span></div>
+  <div class="ctlrow" id="lFileRow"><button id="lFileBtn" class="btn" type="button">Preveri nove datoteke</button><input id="lFile" type="file" accept="video/*,audio/*" multiple hidden><button id="lDirBtn" class="btn" type="button" hidden>Izberi mapo</button><button id="lDirChg" class="btn sm" type="button" hidden>Druga mapa</button><input id="lSearch" type="search" placeholder="Išči po imenu datoteke" autocomplete="off" aria-label="Iskanje po imenu datoteke" style="flex:1 1 160px;min-width:0;font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:6px 10px"><span id="lMsg2" class="muted" style="font-size:13px"></span></div>
   <div id="lList"></div>
 </main>
 <div id="view-ritem" hidden><iframe id="rf" title="Ritem" allow="microphone"></iframe></div>
@@ -259,7 +259,7 @@ input,textarea{-webkit-user-select:text;user-select:text}
     {notes:[N(1,3),N(2,5),N(3,4),N(0,12)]}   // Cmaj7
   ]};
   var exp={all:false,part:false};
-  var VER='1.61', KEY='bass-lab-v2', SKEY='bass-lab-snaps';
+  var VER='1.63', KEY='bass-lab-v2', SKEY='bass-lab-snaps';
   function save(){try{localStorage.setItem(KEY,JSON.stringify({cur:st.cur,sel:st.sel,pos:st.pos,feel:st.feel,win:st.win,proj:st.proj,sections:st.sections}));}catch(err){}}
   function validSec(c){
     return c&&Array.isArray(c.notes)&&c.notes.every(function(n){return n&&n.s>=0&&n.s<4&&n.f>=0&&n.f<=NF;});
@@ -855,13 +855,16 @@ input,textarea{-webkit-user-select:text;user-select:text}
     else btns=b('back','Vrni')+(x.f?'':b('purge','Izbriši za vedno',' data-label="Izbriši za vedno"'));
     return '<div class="snap" style="display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;padding:8px 0"><div data-row="'+x.id+'" style="display:flex;gap:10px;align-items:center;cursor:pointer;flex:1 1 240px;min-width:0">'+th+'<div style="min-width:0;flex:1"><div style="overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical"><b>'+esc(x.t||(x.v?'YouTube video':hostOf(x.url)))+'</b></div><div class="muted" style="font-size:12px">'+(x.lf?'datoteka na napravi':esc(hostOf(x.url)))+(x.loops&&x.loops.length?' · <b style="color:var(--accent)">'+x.loops.length+(x.loops.length===1?' zanka':x.loops.length===2?' zanki':x.loops.length<5?' zanke':' zank')+'</b>':'')+'</div></div></div><div class="secact" style="flex:none">'+btns+'</div></div>';
   }
+  function lnorm(t){return String(t||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();}
   function renderLessons(){
     var all=lessons().slice().reverse(), st2=lstate(), A=[],L=[],T=[];
-    all.forEach(function(x){var v=st2[x.id]; if(v==='x') return; (v==='l'?L:v==='t'?T:A).push(x);});
-    function sec(title,arr,mode){return arr.length?'<details class="panel" style="margin-top:8px"><summary class="muted" style="cursor:pointer">'+title+' ('+arr.length+')</summary>'+arr.map(function(x){return lrow(x,mode);}).join('')+'</details>':'';}
+    var q=lnorm($('lSearch')?$('lSearch').value:'').trim();
+    all.forEach(function(x){var v=st2[x.id]; if(v==='x') return; if(q&&lnorm(String(x.url||'').replace(/^file:/,'')+' '+(x.t||'')).indexOf(q)<0) return; (v==='l'?L:v==='t'?T:A).push(x);});
+    function sec(title,arr,mode){return arr.length?'<details class="panel" style="margin-top:8px"'+(q?' open':'')+'><summary class="muted" style="cursor:pointer">'+title+' ('+arr.length+')</summary>'+arr.map(function(x){return lrow(x,mode);}).join('')+'</details>':'';}
     var G={},O=[], fvm=favs(); A.forEach(function(x){var k=fvm[x.id]?'Priljubljeni':(x.c||'Drugo'); if(typeof x.c==='number'&&!fvm[x.id]) k='Drugo'; if(!G[k]){G[k]=[];O.push(k);} G[k].push(x);});
     var chH=chL.length?'<details class="panel" style="margin-top:8px"><summary class="muted" style="cursor:pointer">Kanali ('+chL.length+')</summary>'+chL.map(function(c){return '<div style="padding:6px 0"><a href="'+esc(c.u)+'" target="_blank" rel="noopener">'+esc(c.n)+'</a></div>';}).join('')+'</details>':'';
     $('lList').innerHTML=(A.length?O.sort(function(p,q){return (q==='Priljubljeni')-(p==='Priljubljeni');}).map(function(k){return (k==='Drugo'?'':'<div class="muted" style="margin:12px 0 2px;font-size:13px;text-transform:uppercase;letter-spacing:.05em">'+esc(k)+' ('+G[k].length+')</div>')+G[k].map(function(x){return lrow(x,'a');}).join('');}).join(''):'<span class="muted">'+(all.length?'Vse je naučeno ali v košu.':'Ni posnetkov. Dodaj jih z gumbom spodaj.')+'</span>')+sec('Naučeno',L,'l')+sec('Koš',T,'t');
+    if(q&&!A.length&&!L.length&&!T.length) $('lList').innerHTML='<span class="muted">Ni zadetkov za »'+esc($('lSearch').value.trim())+'«.</span>';
   }
   function addLinks(text){
     var urls=String(text||'').match(/https?:\/\/[^\s<>"']+/g)||[], a=lessons(), n=0, dup=0;
@@ -1263,7 +1266,7 @@ input,textarea{-webkit-user-select:text;user-select:text}
       waveInit(fl,vd);
       loadTone(function(){
         if(!pl||pl.id!==id) return;
-        if(fl.size>=250e6){return;}
+        if(fl.size>=250e6){ try{vd.play();}catch(err){} return; }
         $('lpErr').hidden=false; $('lpErr').textContent='Pripravljam zvok …';
         fl.arrayBuffer().then(function(ab){
           var AC=window.AudioContext||window.webkitAudioContext, c=new AC();
@@ -1278,9 +1281,9 @@ input,textarea{-webkit-user-select:text;user-select:text}
             }catch(err){}
             pl.eng=engInit(vd,buf); pl.ad=pl.eng.ad; pl.eng.off=p; pl.eng.sig='';
             $('lpErr').hidden=true;
-            if(wasPlay) pl.ad.play();
+            pl.ad.play();   // default state after opening: playing
           });
-        }).catch(function(){$('lpErr').hidden=false; $('lpErr').textContent='Zvoka ni mogoče dekodirati; predvajam običajno (brez premika višine, zanka lahko zatika).';});
+        }).catch(function(){$('lpErr').hidden=false; $('lpErr').textContent='Zvoka ni mogoče dekodirati; predvajam običajno (brez premika višine, zanka lahko zatika).'; try{var pr=vd.play(); if(pr&&pr.catch) pr.catch(function(){});}catch(err){}});
       });
       return;
     }
@@ -1562,6 +1565,7 @@ input,textarea{-webkit-user-select:text;user-select:text}
       showUndo('Izbrisano za vedno: '+nm,function(){setL(id,pv3||null);},function(){purgeNow(id);});
     });
   });
+  $('lSearch').addEventListener('input',function(){renderLessons();});
   function purgeNow(id){
     loopsDeleteFile(id); delete LF[id]; idbDel(id); dirSkip(id); putLessons(lessons().filter(function(x){return x.id!==id;})); setL(id,null);
   }
