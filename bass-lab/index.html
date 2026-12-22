@@ -165,7 +165,7 @@ input,textarea{-webkit-user-select:text;user-select:text}
   <div id="lPlayer" class="panel" hidden>
     <div class="ctlrow" style="justify-content:flex-start"><b id="lpTitle" style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;order:2;flex:1;margin-left:10px"></b><button id="lpClose" class="btn" type="button" aria-label="Nazaj na seznam">&#8249; Nazaj</button><button id="lpFav" class="btn" type="button" aria-label="Priljubljeno" style="order:3;margin-left:8px">&#9734;</button></div>
     <div id="lpBox" style="width:100%;background:#000;border-radius:8px"><div id="lpYt"></div></div>
-    <div id="lpStepRow" class="ctlrow" hidden style="justify-content:center;gap:8px"><button id="lpFb" class="btn" type="button" aria-label="Sličica nazaj">&#9664;</button><button id="lpFs" class="btn sm" type="button" aria-label="Korak v sličicah">1 sl.</button><button id="lpFf" class="btn" type="button" aria-label="Sličica naprej">&#9654;</button></div>
+    <div id="lpStepRow" class="ctlrow" hidden style="justify-content:center;gap:8px"><button id="lpFb" class="btn" type="button" aria-label="Sličica nazaj">&#9664;</button><span style="display:inline-flex;align-items:center;gap:6px"><input id="lpFsl" type="range" min="1" max="30" step="1" value="1" aria-label="Korak v sličicah" style="width:140px"><span id="lpFs" class="pos" style="min-width:48px">1 sl.</span></span><button id="lpFf" class="btn" type="button" aria-label="Sličica naprej">&#9654;</button></div>
     <div id="lpWRow" class="ctlrow" hidden><button id="lpPlay" class="btn primary" type="button">&#9654;/&#10074;&#10074;</button><button id="lpLock" class="btn sm" type="button" aria-pressed="true">Valovanje zaklenjeno</button><button id="lpHide" class="btn sm" type="button">Skrij valovanje</button></div>
     <div id="lpWaveRow" hidden style="display:flex;gap:6px;align-items:stretch;margin-top:6px;padding-right:48px"><div style="display:flex;flex-direction:column;gap:6px;justify-content:center;flex:none"><button id="lpZp" class="btn sm" type="button" aria-label="Povečaj">+</button><button id="lpZm" class="btn sm" type="button" aria-label="Pomanjšaj">&minus;</button></div><canvas id="lpWave" style="flex:1;min-width:0;width:100%;height:120px;background:#000;border-radius:8px;touch-action:pan-y;display:block"></canvas></div>
     <div id="lpErr" class="muted" hidden></div>
@@ -252,7 +252,7 @@ input,textarea{-webkit-user-select:text;user-select:text}
     {notes:[N(1,3),N(2,5),N(3,4),N(0,12)]}   // Cmaj7
   ]};
   var exp={all:false,part:false};
-  var VER='1.48', KEY='bass-lab-v2', SKEY='bass-lab-snaps';
+  var VER='1.49', KEY='bass-lab-v2', SKEY='bass-lab-snaps';
   function save(){try{localStorage.setItem(KEY,JSON.stringify({cur:st.cur,sel:st.sel,pos:st.pos,feel:st.feel,win:st.win,proj:st.proj,sections:st.sections}));}catch(err){}}
   function validSec(c){
     return c&&Array.isArray(c.notes)&&c.notes.every(function(n){return n&&n.s>=0&&n.s<4&&n.f>=0&&n.f<=NF;});
@@ -992,6 +992,14 @@ input,textarea{-webkit-user-select:text;user-select:text}
       if(e.play){e.t0=now()+0.03; try{n.start(e.t0,p);}catch(err){} try{var pr0=va().play(); if(pr0&&pr0.catch) pr0.catch(function(){});}catch(err){}}
       else{try{va().pause();}catch(err){}}
     };
+    e.stepTo=function(t){
+      var v=va();
+      if(e.play){e.off=e.pos(); e.play=false; try{P.stop();}catch(err){} try{G.stop();}catch(err){} try{v.pause();}catch(err){}}
+      e.off=t; e.st2=t;
+      v.onseeked=function(){ if(e.st2!=null&&Math.abs(v.currentTime-e.st2)>0.004){try{v.currentTime=e.st2;}catch(err){}} else e.st2=null; };
+      if(!v.seeking){try{v.currentTime=t;}catch(err){}}
+      return true;
+    };
     e.scrubStart=function(){
       e.scrubbing=true; e.wasPlay=e.play; e.off=e.pos(); e.play=false;
       try{P.stop();}catch(err){} try{G.stop();}catch(err){}
@@ -1270,20 +1278,19 @@ input,textarea{-webkit-user-select:text;user-select:text}
   $('lPlayer').addEventListener('contextmenu',function(ev){ev.preventDefault();});
   function frameStep(dir){
     if(!pl||!pl.ad||pl.kind!=='file') return;
-    if(pl.eng&&pl.eng.play) pl.ad.pause();
     var t=pl.ad.cur()+dir*(pl.fstep||1)/(pl.fps||30), D=pl.eng?pl.eng.dur:0;
     t=Math.max(0,D?Math.min(D-0.05,t):t);
     if(pl.loop&&pl.a!=null&&(t<pl.a||t>pl.b)){pl.loop=false; plUI();}
-    pl.ad.seek(t);
+    if(pl.eng){ if(!pl.eng.stepTo(t)) return; } else { try{$('lpVid').currentTime=t;}catch(err){} }
   }
   [['lpFb',-1],['lpFf',1]].forEach(function(c){
     var el=$(c[0]), h1=null, h2=null;
     function stop(){clearTimeout(h1); clearInterval(h2); h1=h2=null;}
-    el.addEventListener('pointerdown',function(ev){ev.preventDefault(); frameStep(c[1]); stop(); h1=setTimeout(function(){h2=setInterval(function(){frameStep(c[1]);},110);},450);});
+    el.addEventListener('pointerdown',function(ev){ev.preventDefault(); frameStep(c[1]); stop(); h1=setTimeout(function(){h2=setInterval(function(){frameStep(c[1]);},50);},400);});
     ['pointerup','pointerleave','pointercancel'].forEach(function(n){el.addEventListener(n,stop);});
   });
-  $('lpFs').addEventListener('click',function(){
-    if(!pl) return; var o=[1,2,5,10,30], i=o.indexOf(pl.fstep||1); pl.fstep=o[(i+1)%o.length]; $('lpFs').textContent=pl.fstep+' sl.';
+  $('lpFsl').addEventListener('input',function(){
+    var n=+this.value; if(pl) pl.fstep=n; $('lpFs').textContent=n+' sl.';
   });
   $('lpFav').addEventListener('click',function(){if(pl){toggleFav(pl.id); plUI();}});
   $('lpLock').addEventListener('click',function(){if(pl&&pl.lockUI){pl.wmode=(pl.wmode+1)%3; pl.lockUI();}});
