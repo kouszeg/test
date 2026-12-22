@@ -252,7 +252,7 @@ input,textarea{-webkit-user-select:text;user-select:text}
     {notes:[N(1,3),N(2,5),N(3,4),N(0,12)]}   // Cmaj7
   ]};
   var exp={all:false,part:false};
-  var VER='1.52', KEY='bass-lab-v2', SKEY='bass-lab-snaps';
+  var VER='1.53', KEY='bass-lab-v2', SKEY='bass-lab-snaps';
   function save(){try{localStorage.setItem(KEY,JSON.stringify({cur:st.cur,sel:st.sel,pos:st.pos,feel:st.feel,win:st.win,proj:st.proj,sections:st.sections}));}catch(err){}}
   function validSec(c){
     return c&&Array.isArray(c.notes)&&c.notes.every(function(n){return n&&n.s>=0&&n.s<4&&n.f>=0&&n.f<=NF;});
@@ -932,7 +932,7 @@ input,textarea{-webkit-user-select:text;user-select:text}
     var todo=lessons().filter(function(x){return x.lf&&x.thv!==2;});
     (function next(){
       var x=todo.shift(); if(!x) return;
-      idbGet(x.id,function(f){ if(!f){next(); return;} makeThumb(f,x.id,next); });
+      idbGetFile(x.id,false,function(f){ if(!f){next(); return;} makeThumb(f,x.id,next); });
     })();
   }
   function idb(cb){try{var r=indexedDB.open('bass-lab-files',3); r.onupgradeneeded=function(){var d=r.result; if(!d.objectStoreNames.contains('f')) d.createObjectStore('f'); if(!d.objectStoreNames.contains('inbox')) d.createObjectStore('inbox',{autoIncrement:true}); if(!d.objectStoreNames.contains('peaks')) d.createObjectStore('peaks');}; r.onsuccess=function(){cb(r.result);}; r.onerror=function(){cb(null);};}catch(err){cb(null);}}
@@ -940,6 +940,18 @@ input,textarea{-webkit-user-select:text;user-select:text}
   function idbDel(id){idb(function(d){if(!d) return; try{d.transaction('f','readwrite').objectStore('f').delete(id); d.transaction('peaks','readwrite').objectStore('peaks').delete(id);}catch(err){}});}
   function idbPutS(st,k,v){idb(function(d){if(!d) return; try{d.transaction(st,'readwrite').objectStore(st).put(v,k);}catch(err){}});}
   function idbGetS(st,k,cb){idb(function(d){if(!d){cb(null); return;} try{var q=d.transaction(st).objectStore(st).get(k); q.onsuccess=function(){cb(q.result||null);}; q.onerror=function(){cb(null);};}catch(err){cb(null);}});}
+  // value in 'f' is a Blob (copied file) or a FileSystemFileHandle (file stays in its folder; PC)
+  function idbGetFile(id,ask,cb){
+    idbGet(id,async function(v){
+      if(!v||v.kind!=='file'){cb(v); return;}
+      try{
+        var p=await v.queryPermission({mode:'read'});
+        if(p!=='granted'&&ask) p=await v.requestPermission({mode:'read'});
+        if(p!=='granted'){cb(null,'perm'); return;}
+        cb(await v.getFile());
+      }catch(err){cb(null,'gone');}
+    });
+  }
   function idbGet(id,cb){idb(function(d){if(!d){cb(null); return;} try{var q=d.transaction('f').objectStore('f').get(id); q.onsuccess=function(){cb(q.result||null);}; q.onerror=function(){cb(null);};}catch(err){cb(null);}});}
   function loadTone(cb){
     if(toneSt===2){cb(); return;}
@@ -1112,7 +1124,7 @@ input,textarea{-webkit-user-select:text;user-select:text}
   function openLesson(id){
     var it=null; lessons().forEach(function(x){if(x.id===id) it=x;}); if(!it) return;
     if(it.lf){
-      var fl=LF[id]; if(!fl){idbGet(id,function(f){if(f){LF[id]=f; openLesson(id);} else {pendId=id; $('lFile').click();}}); return;}
+      var fl=LF[id]; if(!fl){idbGetFile(id,true,function(f,why){if(f){LF[id]=f; openLesson(id);} else if(why==='perm'){$('lMsg2').textContent='Dovoli dostop do mape (Osveži mapo) in poskusi znova.';} else if(why==='gone'){$('lMsg2').textContent='Datoteke ni več v mapi (premaknjena ali preimenovana).';} else {pendId=id; $('lFile').click();}}); return;}
       closePlayer(true);
       $('lPlayer').hidden=false; lessonView(true); pushLv(); $('lpErr').hidden=true; $('lpTitle').textContent=it.t;
       $('lpBox').style.cssText='width:100%;background:#000;border-radius:8px';
@@ -1256,6 +1268,14 @@ input,textarea{-webkit-user-select:text;user-select:text}
       else if(MEDIA.test(e.name)) out.push(e);
     }
   }
+  function addDirFiles(arr){
+    var a=lessons();
+    arr.forEach(function(o){
+      a.push({id:o.id,url:'file:'+o.f.name,v:null,t:o.f.name.replace(/\.[^.]+$/,''),lf:1,c:'',loops:[]});
+      LF[o.id]=o.f; idbPut(o.id,o.h); makeThumb(o.f,o.id);
+    });
+    putLessons(a); renderLessons();
+  }
   async function dirScan(ask){
     if(!dirH||dirBusy) return; dirBusy=true;
     try{
@@ -1263,8 +1283,8 @@ input,textarea{-webkit-user-select:text;user-select:text}
       if(p!=='granted'){ if(!ask){return;} p=await dirH.requestPermission({mode:'read'}); if(p!=='granted'){$('lMsg2').textContent='Dostop do mape ni odobren.'; return;} }
       var hs=[]; await dirWalk(dirH,0,hs);
       var have={}, sk=dirSkips(); lessons().forEach(function(x){have[x.id]=1;});
-      var nw=[]; for(var i=0;i<hs.length;i++){ var f=await hs[i].getFile(), id='lf:'+f.name+':'+f.size; if(!have[id]&&!sk[id]) nw.push(f); }
-      if(nw.length) addFiles(nw,null);
+      var nw=[]; for(var i=0;i<hs.length;i++){ var f=await hs[i].getFile(), id='lf:'+f.name+':'+f.size; if(!have[id]&&!sk[id]){ have[id]=1; nw.push({h:hs[i],f:f,id:id}); } }
+      if(nw.length) addDirFiles(nw);
       $('lMsg2').textContent='Mapa '+dirH.name+': novih '+nw.length+', vseh '+hs.length;
     }catch(err){ $('lMsg2').textContent='Mapa: '+(err&&err.message||err); }
     finally{ dirBusy=false; }
