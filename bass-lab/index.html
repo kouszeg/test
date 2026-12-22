@@ -100,6 +100,7 @@ input,textarea{-webkit-user-select:text;user-select:text}
 .btn.sm{padding:3px 10px;font-size:14px}
 @media (prefers-reduced-motion: reduce){*{transition:none!important;animation:none!important}}
   #lpWrap video{transform:var(--zt,none);transform-origin:0 0}
+  #undoBar{display:flex}#undoBar[hidden]{display:none}
 </style>
 </head>
 <body>
@@ -194,6 +195,7 @@ input,textarea{-webkit-user-select:text;user-select:text}
   <button id="t-ritem" role="tab" type="button" aria-selected="false">Ritem</button>
 </nav>
 
+<div id="undoBar" hidden role="status" style="position:fixed;left:50%;transform:translateX(-50%);bottom:calc(60px + env(safe-area-inset-bottom));z-index:30;background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:8px 12px;gap:12px;align-items:center;box-shadow:0 4px 18px rgba(0,0,0,.5);max-width:92vw"><span id="undoTxt" style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap"></span><button id="undoBtn" class="btn sm primary" type="button">Razveljavi</button></div>
 <script>
 (function(){
   var BASE=[28,33,38,43];                 // E1 A1 D2 G2 (MIDI)
@@ -257,7 +259,7 @@ input,textarea{-webkit-user-select:text;user-select:text}
     {notes:[N(1,3),N(2,5),N(3,4),N(0,12)]}   // Cmaj7
   ]};
   var exp={all:false,part:false};
-  var VER='1.60', KEY='bass-lab-v2', SKEY='bass-lab-snaps';
+  var VER='1.61', KEY='bass-lab-v2', SKEY='bass-lab-snaps';
   function save(){try{localStorage.setItem(KEY,JSON.stringify({cur:st.cur,sel:st.sel,pos:st.pos,feel:st.feel,win:st.win,proj:st.proj,sections:st.sections}));}catch(err){}}
   function validSec(c){
     return c&&Array.isArray(c.notes)&&c.notes.every(function(n){return n&&n.s>=0&&n.s<4&&n.f>=0&&n.f<=NF;});
@@ -829,6 +831,16 @@ input,textarea{-webkit-user-select:text;user-select:text}
   }
   var SKEY2='bass-lab-less-st';   // per-device state: id -> 'l' (naučeno) | 't' (koš)
   function lstate(){var o=lsGet(SKEY2,{}); return o&&typeof o==='object'?o:{};}
+  // ---- undo toast: one pending action at a time; a new one commits the previous one
+  var undoT=0, undoFin=null, undoFn=null;
+  function undoCommit(){ clearTimeout(undoT); $('undoBar').hidden=true; var f=undoFin; undoFin=null; undoFn=null; if(f){try{f();}catch(err){}} }
+  function showUndo(text,undo,fin){
+    undoCommit(); undoFn=undo; undoFin=fin||null; $('undoTxt').textContent=text; $('undoBar').hidden=false;
+    undoT=setTimeout(undoCommit,8000);
+  }
+  $('undoBtn').addEventListener('click',function(){ clearTimeout(undoT); $('undoBar').hidden=true; var u=undoFn; undoFn=null; undoFin=null; if(u){try{u();}catch(err){}} });
+  window.addEventListener('pagehide',function(){ if(undoFin) undoCommit(); });
+  function ltitle(id){var t=''; lessons().forEach(function(x){if(x.id===id) t=x.t||'';}); return t||'posnetek';}
   function setL(id,v){var o=lstate(); if(v) o[id]=v; else delete o[id]; try{localStorage.setItem(SKEY2,JSON.stringify(o));}catch(err){} renderLessons();}
   var FKEY='bass-lab-less-fav';
   function favs(){var o=lsGet(FKEY,{}); return o&&typeof o==='object'?o:{};}
@@ -845,7 +857,7 @@ input,textarea{-webkit-user-select:text;user-select:text}
   }
   function renderLessons(){
     var all=lessons().slice().reverse(), st2=lstate(), A=[],L=[],T=[];
-    all.forEach(function(x){var v=st2[x.id]; (v==='l'?L:v==='t'?T:A).push(x);});
+    all.forEach(function(x){var v=st2[x.id]; if(v==='x') return; (v==='l'?L:v==='t'?T:A).push(x);});
     function sec(title,arr,mode){return arr.length?'<details class="panel" style="margin-top:8px"><summary class="muted" style="cursor:pointer">'+title+' ('+arr.length+')</summary>'+arr.map(function(x){return lrow(x,mode);}).join('')+'</details>':'';}
     var G={},O=[], fvm=favs(); A.forEach(function(x){var k=fvm[x.id]?'Priljubljeni':(x.c||'Drugo'); if(typeof x.c==='number'&&!fvm[x.id]) k='Drugo'; if(!G[k]){G[k]=[];O.push(k);} G[k].push(x);});
     var chH=chL.length?'<details class="panel" style="margin-top:8px"><summary class="muted" style="cursor:pointer">Kanali ('+chL.length+')</summary>'+chL.map(function(c){return '<div style="padding:6px 0"><a href="'+esc(c.u)+'" target="_blank" rel="noopener">'+esc(c.n)+'</a></div>';}).join('')+'</details>':'';
@@ -1527,6 +1539,7 @@ input,textarea{-webkit-user-select:text;user-select:text}
     finally{ lsBusy=false; }
   }
   setTimeout(function(){ if(dirH) loopsSync(); },3000);
+  finalizePurges();
   setTimeout(regenThumbs,1500);
   document.addEventListener('visibilitychange',function(){if(!document.hidden){ importInbox(); dirScan(false); if(ghCfg()) loopsSync(); }});
   $('lList').addEventListener('click',function(ev){
@@ -1536,15 +1549,23 @@ input,textarea{-webkit-user-select:text;user-select:text}
     var id=b.dataset.id, act=b.dataset.la;
     if(act==='play'){openLesson(id); return;}
     if(act==='fav'){toggleFav(id); return;}
-    if(act==='learn'){if(pl&&pl.id===id) closePlayer(); setL(id,'l'); return;}
-    if(act==='trash'){if(pl&&pl.id===id) closePlayer(); setL(id,'t'); return;}
+    if(act==='learn'){var pv=lstate()[id]; if(pl&&pl.id===id) closePlayer(); setL(id,'l'); showUndo('Naučeno: '+ltitle(id),function(){setL(id,pv||null);}); return;}
+    if(act==='trash'){var pv2=lstate()[id]; if(pl&&pl.id===id) closePlayer(); setL(id,'t'); showUndo('V košu: '+ltitle(id),function(){setL(id,pv2||null);}); return;}
     if(act==='back'){setL(id,null); return;}
     if(act==='ren'){
       var a=lessons(), it=null; a.forEach(function(x){if(x.id===id) it=x;}); if(!it) return;
       var t=window.prompt('Ime lekcije',it.t||''); if(t==null) return; it.t=t.trim(); putLessons(a); renderLessons(); loopsRenameFile(id); return;
     }
-    if(act==='purge') guard(b,true,function(){loopsDeleteFile(id); if(pl&&pl.id===id) closePlayer(); delete LF[id]; idbDel(id); dirSkip(id); putLessons(lessons().filter(function(x){return x.id!==id;})); setL(id,null);});
+    if(act==='purge') guard(b,true,function(){
+      var nm=ltitle(id), pv3=lstate()[id]; if(pl&&pl.id===id) closePlayer(); if(dirH){ dirPerm(true).catch(function(){}); }
+      setL(id,'x');   // hidden now, really removed after the undo window
+      showUndo('Izbrisano za vedno: '+nm,function(){setL(id,pv3||null);},function(){purgeNow(id);});
+    });
   });
+  function purgeNow(id){
+    loopsDeleteFile(id); delete LF[id]; idbDel(id); dirSkip(id); putLessons(lessons().filter(function(x){return x.id!==id;})); setL(id,null);
+  }
+  function finalizePurges(){ var o=lstate(); Object.keys(o).forEach(function(id){ if(o[id]==='x') purgeNow(id); }); }
   function pushLv(){try{if(!(history.state&&history.state.bl)) history.pushState({bl:1},'');}catch(err){}}
   window.addEventListener('popstate',function(){if(pl) closePlayer(true);});
   $('lpClose').addEventListener('click',function(){closePlayer();});
@@ -1623,7 +1644,16 @@ input,textarea{-webkit-user-select:text;user-select:text}
     var b=ev.target.closest('button'); if(!b||!b.dataset.lp||!pl) return;
     var a=lessons(), it=null; a.forEach(function(x){if(x.id===pl.id) it=x;}); if(!it) return;
     var l=it.loops[+b.dataset.i]; if(!l) return;
-    if(b.dataset.lp==='del'){var dl=it.loops.splice(+b.dataset.i,1)[0]; if(dl) addTomb(dl,it.id); putLessons(a); loopsChanged(true); plUI(); renderLessons(); return;}
+    if(b.dataset.lp==='del'){
+      var di=+b.dataset.i, dl=it.loops.splice(di,1)[0], lid=it.id; if(dl) addTomb(dl,lid); putLessons(a); loopsChanged(true); plUI(); renderLessons();
+      if(dl) showUndo('Zanka izbrisana: '+(dl.n||'zanka'),function(){
+        var a2=lessons(), it2=null; a2.forEach(function(x){if(x.id===lid) it2=x;}); if(!it2) return;
+        dl.u=Date.now(); it2.loops=it2.loops||[]; it2.loops.splice(Math.min(di,it2.loops.length),0,dl);
+        var tm=lsGet(TOMBK,{}); delete tm[dl.i]; try{localStorage.setItem(TOMBK,JSON.stringify(tm));}catch(err){}
+        putLessons(a2); loopsChanged(true); if(pl) plUI(); renderLessons();
+      });
+      return;
+    }
     useLoop(l);
   });
   function useLoop(l){
@@ -1651,5 +1681,6 @@ input,textarea{-webkit-user-select:text;user-select:text}
   if('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(function(){});
 })();
 </script>
+  
 </body>
 </html>
