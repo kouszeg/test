@@ -165,6 +165,7 @@ input,textarea{-webkit-user-select:text;user-select:text}
   <div id="lPlayer" class="panel" hidden>
     <div class="ctlrow" style="justify-content:flex-start"><b id="lpTitle" style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;order:2;flex:1;margin-left:10px"></b><button id="lpClose" class="btn" type="button" aria-label="Nazaj na seznam">&#8249; Nazaj</button><button id="lpFav" class="btn" type="button" aria-label="Priljubljeno" style="order:3;margin-left:8px">&#9734;</button></div>
     <div id="lpBox" style="width:100%;background:#000;border-radius:8px"><div id="lpYt"></div></div>
+    <div id="lpStepRow" class="ctlrow" hidden style="justify-content:center;gap:8px"><button id="lpFb" class="btn" type="button" aria-label="Sličica nazaj">&#9664;</button><button id="lpFs" class="btn sm" type="button" aria-label="Korak v sličicah">1 sl.</button><button id="lpFf" class="btn" type="button" aria-label="Sličica naprej">&#9654;</button></div>
     <div id="lpWRow" class="ctlrow" hidden><button id="lpPlay" class="btn primary" type="button">&#9654;/&#10074;&#10074;</button><button id="lpLock" class="btn sm" type="button" aria-pressed="true">Valovanje zaklenjeno</button><button id="lpHide" class="btn sm" type="button">Skrij valovanje</button></div>
     <div id="lpWaveRow" hidden style="display:flex;gap:6px;align-items:stretch;margin-top:6px;padding-right:48px"><div style="display:flex;flex-direction:column;gap:6px;justify-content:center;flex:none"><button id="lpZp" class="btn sm" type="button" aria-label="Povečaj">+</button><button id="lpZm" class="btn sm" type="button" aria-label="Pomanjšaj">&minus;</button></div><canvas id="lpWave" style="flex:1;min-width:0;width:100%;height:120px;background:#000;border-radius:8px;touch-action:pan-y;display:block"></canvas></div>
     <div id="lpErr" class="muted" hidden></div>
@@ -251,7 +252,7 @@ input,textarea{-webkit-user-select:text;user-select:text}
     {notes:[N(1,3),N(2,5),N(3,4),N(0,12)]}   // Cmaj7
   ]};
   var exp={all:false,part:false};
-  var VER='1.47', KEY='bass-lab-v2', SKEY='bass-lab-snaps';
+  var VER='1.48', KEY='bass-lab-v2', SKEY='bass-lab-snaps';
   function save(){try{localStorage.setItem(KEY,JSON.stringify({cur:st.cur,sel:st.sel,pos:st.pos,feel:st.feel,win:st.win,proj:st.proj,sections:st.sections}));}catch(err){}}
   function validSec(c){
     return c&&Array.isArray(c.notes)&&c.notes.every(function(n){return n&&n.s>=0&&n.s<4&&n.f>=0&&n.f<=NF;});
@@ -869,7 +870,7 @@ input,textarea{-webkit-user-select:text;user-select:text}
   function lessonView(open){$('lList').style.display=open?'none':''; $('lFileRow').style.display=open?'none':''; if(open) window.scrollTo(0,0);}
   function closePlayer(nh){
     if(pl&&pl.ps){try{pl.ps.dispose();}catch(err){}}
-    $('lpWaveRow').hidden=true; $('lpPitchRow').hidden=true; $('lpWRow').hidden=true; lessonView(false);
+    $('lpWaveRow').hidden=true; $('lpPitchRow').hidden=true; $('lpStepRow').hidden=true; $('lpWRow').hidden=true; lessonView(false);
     if(nh!==true&&history.state&&history.state.bl){try{history.back();}catch(err){}}
     if(pl){clearInterval(pl.t); if(pl.url){try{URL.revokeObjectURL(pl.url);}catch(err){}} try{pl.ad&&pl.ad.destroy();}catch(err){} pl=null;}
     $('lPlayer').hidden=true; $('lpBox').innerHTML='<div id="lpYt"></div>';
@@ -1032,7 +1033,7 @@ input,textarea{-webkit-user-select:text;user-select:text}
     return e;
   }
   function waveInit(fl,vd){
-    var cv=$('lpWave'), id=pl.id; $('lpWaveRow').hidden=false; $('lpPitchRow').hidden=false; $('lpWRow').hidden=false;
+    var cv=$('lpWave'), id=pl.id; $('lpStepRow').hidden=false; $('lpWaveRow').hidden=false; $('lpPitchRow').hidden=false; $('lpWRow').hidden=false;
     pl.wmode=0; pl.whide=false; cv.style.touchAction='pan-y'; $('lpHide').textContent='Skrij valovanje';
     var WL=['Valovanje: zaklenjeno (scroll)','Valovanje: iskanje (premik po videu)','Valovanje: urejanje zanke'];
     pl.lockUI=function(){cv.style.touchAction=pl.wmode===0?'pan-y':'none'; $('lpLock').setAttribute('aria-pressed',String(pl.wmode>0)); $('lpLock').textContent=WL[pl.wmode]; $('lpWaveRow').hidden=pl.whide; $('lpHide').textContent=pl.whide?'Pokaži valovanje':'Skrij valovanje';};
@@ -1107,7 +1108,7 @@ input,textarea{-webkit-user-select:text;user-select:text}
       $('lPlayer').hidden=false; lessonView(true); pushLv(); $('lpErr').hidden=true; $('lpTitle').textContent=it.t;
       $('lpBox').style.cssText='width:100%;background:#000;border-radius:8px';
       $('lpBox').innerHTML='<div id="lpWrap" style="position:relative"><video id="lpVid" playsinline disablepictureinpicture controlslist="nofullscreen noremoteplayback" style="width:100%;max-height:50vh;background:#000;border-radius:8px;display:block"></video></div>';
-      var vd=$('lpVid'); vd.src=URL.createObjectURL(fl); var wr=$('lpWrap'), vs0=null; wr.style.touchAction='pan-y';
+      var vd=$('lpVid'); vd.src=URL.createObjectURL(fl);       var wr=$('lpWrap'), vs0=null; wr.style.touchAction='pan-y';
       function vdur(){return vd.duration&&isFinite(vd.duration)?vd.duration:0;}
       function vend(){ if(vs0&&vs0.sc){ if(pl&&pl.eng) pl.eng.scrubEnd(vs0.last); } vs0=null; }
       wr.onpointerdown=function(ev){ if(!pl||!pl.ad) return; vs0={x:ev.clientX,t:pl.ad.cur(),sc:false}; try{wr.setPointerCapture(ev.pointerId);}catch(err){} };
@@ -1124,6 +1125,15 @@ input,textarea{-webkit-user-select:text;user-select:text}
       try{vd.preservesPitch=true; vd.webkitPreservesPitch=true;}catch(err){}
       pl={id:id,kind:'file',a:null,b:null,loop:false,rate:1,ad:null,t:null,url:vd.src};
       pl.ad={cur:function(){return vd.currentTime;},seek:function(t){vd.currentTime=t;},play:function(){vd.play();},pause:function(){vd.pause();},rate:function(r){vd.playbackRate=r;},destroy:function(){}};
+      pl.fps=30; pl.fstep=1;
+      if(vd.requestVideoFrameCallback){
+        var lastMt=null, minD=1;
+        (function rv(now,md){
+          if(!pl||pl.id!==id) return;
+          if(lastMt!=null){var d=md.mediaTime-lastMt; if(d>0.004&&d<0.2&&d<minD){minD=d; pl.fps=Math.max(10,Math.min(120,Math.round(1/d)));}}
+          lastMt=md.mediaTime; vd.requestVideoFrameCallback(rv);
+        })(0,{mediaTime:0});
+      }
       pl.pitch=0; pl.so=+(function(){try{return localStorage.getItem('bass-lab-sync')||0;}catch(err){return 0;}})()||0; $('lpSv').textContent=pl.so; plUI(); pl.t=setInterval(lpLoopTick,25);
       waveInit(fl,vd);
       loadTone(function(){
@@ -1258,6 +1268,23 @@ input,textarea{-webkit-user-select:text;user-select:text}
   $('lpSM').addEventListener('click',function(){setSo((pl&&pl.so||0)-100);});
   $('lpSP').addEventListener('click',function(){setSo((pl&&pl.so||0)+100);});
   $('lPlayer').addEventListener('contextmenu',function(ev){ev.preventDefault();});
+  function frameStep(dir){
+    if(!pl||!pl.ad||pl.kind!=='file') return;
+    if(pl.eng&&pl.eng.play) pl.ad.pause();
+    var t=pl.ad.cur()+dir*(pl.fstep||1)/(pl.fps||30), D=pl.eng?pl.eng.dur:0;
+    t=Math.max(0,D?Math.min(D-0.05,t):t);
+    if(pl.loop&&pl.a!=null&&(t<pl.a||t>pl.b)){pl.loop=false; plUI();}
+    pl.ad.seek(t);
+  }
+  [['lpFb',-1],['lpFf',1]].forEach(function(c){
+    var el=$(c[0]), h1=null, h2=null;
+    function stop(){clearTimeout(h1); clearInterval(h2); h1=h2=null;}
+    el.addEventListener('pointerdown',function(ev){ev.preventDefault(); frameStep(c[1]); stop(); h1=setTimeout(function(){h2=setInterval(function(){frameStep(c[1]);},110);},450);});
+    ['pointerup','pointerleave','pointercancel'].forEach(function(n){el.addEventListener(n,stop);});
+  });
+  $('lpFs').addEventListener('click',function(){
+    if(!pl) return; var o=[1,2,5,10,30], i=o.indexOf(pl.fstep||1); pl.fstep=o[(i+1)%o.length]; $('lpFs').textContent=pl.fstep+' sl.';
+  });
   $('lpFav').addEventListener('click',function(){if(pl){toggleFav(pl.id); plUI();}});
   $('lpLock').addEventListener('click',function(){if(pl&&pl.lockUI){pl.wmode=(pl.wmode+1)%3; pl.lockUI();}});
   $('lpHide').addEventListener('click',function(){if(pl&&pl.lockUI){pl.whide=!pl.whide; pl.lockUI();}});
