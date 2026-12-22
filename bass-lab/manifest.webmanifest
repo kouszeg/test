@@ -2,7 +2,7 @@
   "name": "Bass Lab",
   "short_name": "Bass Lab",
   "description": "Lestvice in tabulatura za solo ter vaje ritma.",
-  "id": "./",
+  "id": "/test/bass-lab/",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

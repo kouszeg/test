@@ -2,7 +2,7 @@
   "name": "Daily",
   "short_name": "Daily",
   "description": "Daily",
-  "id": "./",
+  "id": "/test/daily/",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
