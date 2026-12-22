@@ -350,7 +350,9 @@
 
 <script>
 const $ = id => document.getElementById(id);
-const VERSION = '1.56';   // bump on every release; shown bottom right
+const VERSION = '1.57';
+// Single window: the manifest's launch_handler (focus-existing) brings the open window to front instead of opening a new one.
+if ('launchQueue' in window) launchQueue.setConsumer(() => {});   // bump on every release; shown bottom right
 $('ver').textContent = 'v' + VERSION;
 let ctx, stream, src, proc, mon, chCount = 1, takes = [], player = null;
 let lastBuf = null, peakHold = 0, decodeCtx = null;
