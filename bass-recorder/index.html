@@ -86,6 +86,9 @@
   .opts input[type=number]{width:62px;background:var(--panel);border:1px solid var(--rule);border-radius:6px;padding:4px 6px}
   input[type=checkbox]{accent-color:var(--led-green);width:16px;height:16px}
   #sysaudio.on{border-color:var(--led-red);color:#ff8a8c}
+  .sysopen{display:inline-flex;align-items:center;gap:8px;background:var(--led-amber);color:#1a1205;border:0;border-radius:10px;padding:9px 14px;font-weight:700;cursor:pointer;white-space:nowrap}
+  .sysopen svg{width:16px;height:16px;fill:currentColor}
+  .sysopen:hover{filter:brightness(1.08)}
   .inistat{color:var(--led-amber);font-size:13px}
 
   /* A–B editor */
@@ -282,13 +285,13 @@
   <div class="listhead">
     <h2>Posnetki</h2>
     <span id="crumbs" class="crumbs"></span>
+    <button id="sysopen" class="sysopen"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M1 3h5l1.5 1.5H15V13H1z"/></svg>Odpri mapo na disku</button>
     <span id="inistat" class="inistat"></span>
     <button id="unlock" class="ghost" hidden>Odpri mapo</button>
     <button id="pickdir" class="ghost" title="Izberi mapo s posnetki">Izberi mapo</button>
     <button id="newdir" class="ghost" hidden>Nova mapa</button>
     <button id="newblank" class="ghost">Nov prazen posnetek</button>
     <button id="refresh" class="ghost">Osveži</button>
-    <button id="sysopen" class="ghost">Odpri v sistemu</button>
   </div>
   <ul id="list"></ul>
   </div>
@@ -333,7 +336,7 @@
       </ul>
       <h3>Posnetki in urejanje</h3>
       <ul>
-        <li>Odpri v sistemu odpre trenutno mapo v privzetem upravitelju datotek. Brskalnik tega ne zna sam: enkrat prenesi <a href="helper/bassrec-open.ps1" download>bassrec-open.ps1</a> in <a href="helper/install-open-helper.cmd" download>install-open-helper.cmd</a> v isto mapo in zaženi .cmd. Pot je fiksna: D:\6_personal\4_bass\_recordings (+ trenutna podmapa). Za Total Commander, če ni privzet: v .ps1 nastavi $tc.</li>
+        <li>Odpri mapo na disku odpre trenutno mapo v privzetem upravitelju datotek. Brskalnik tega ne zna sam: enkrat prenesi <a href="helper/bassrec-open.ps1" download>bassrec-open.ps1</a> in <a href="helper/install-open-helper.cmd" download>install-open-helper.cmd</a> v isto mapo in zaženi .cmd. Pot je fiksna: D:\6_personal\4_bass\_recordings (+ trenutna podmapa). Za Total Commander, če ni privzet: v .ps1 nastavi $tc.</li>
         <li>Prvi klik na posnetek ga odpre, naslednji ga predvaja v zanki oziroma ustavi. Svinčnik = preimenuj, koš = izbriši datoteko.</li>
         <li>Na valu: povleci za A–B, primi A ali B za premik, klik skoči na to mesto. Kolešček = povečava, Shift + kolešček = premik, dvoklik = prikaži vse.</li>
         <li>Snap na takt pripne A in B na takte (le pri posnetkih z metronomom). Najdi zanko išče ponavljajoči se vzorec, znotraj A–B, če je izbran.</li>
@@ -347,7 +350,7 @@
 
 <script>
 const $ = id => document.getElementById(id);
-const VERSION = '1.55';   // bump on every release; shown bottom right
+const VERSION = '1.56';   // bump on every release; shown bottom right
 $('ver').textContent = 'v' + VERSION;
 let ctx, stream, src, proc, mon, chCount = 1, takes = [], player = null;
 let lastBuf = null, peakHold = 0, decodeCtx = null;
