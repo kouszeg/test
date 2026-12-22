@@ -20,7 +20,10 @@
 *{box-sizing:border-box}
 [hidden]{display:none!important}
 html,body{margin:0}
-body{background:var(--bg);color:var(--ink);font:15px/1.4 var(--font-body);-webkit-tap-highlight-color:transparent}
+body{background:var(--bg);color:var(--ink);font:15px/1.4 var(--font-body);-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+input,textarea{-webkit-user-select:text;user-select:text}
+#lPlayer .pos{min-width:0;flex:none;text-align:center;padding:0 4px}
+#lPlayer video,#lPlayer canvas{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 .wrap{max-width:1400px;margin:0 auto;padding:calc(6px + env(safe-area-inset-top)) max(10px,env(safe-area-inset-right)) calc(56px + env(safe-area-inset-bottom)) max(10px,env(safe-area-inset-left));display:flex;flex-direction:column;gap:6px}
 .muted{color:var(--muted)}
 .secbar{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;justify-content:space-between}
@@ -162,22 +165,18 @@ body{background:var(--bg);color:var(--ink);font:15px/1.4 var(--font-body);-webki
   <div id="lPlayer" class="panel" hidden>
     <div class="ctlrow" style="justify-content:flex-start"><b id="lpTitle" style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;order:2;flex:1;margin-left:10px"></b><button id="lpClose" class="btn" type="button" aria-label="Nazaj na seznam">&#8249; Nazaj</button><button id="lpFav" class="btn" type="button" aria-label="Priljubljeno" style="order:3;margin-left:8px">&#9734;</button></div>
     <div id="lpBox" style="width:100%;background:#000;border-radius:8px"><div id="lpYt"></div></div>
-    <div id="lpWRow" class="ctlrow" hidden><button id="lpLock" class="btn sm" type="button" aria-pressed="true">Valovanje zaklenjeno</button><button id="lpHide" class="btn sm" type="button">Skrij valovanje</button></div>
-    <canvas id="lpWave" hidden style="width:100%;height:120px;background:#000;border-radius:8px;margin-top:6px;touch-action:pan-y;display:block;width:calc(100% - 48px)"></canvas>
+    <div id="lpWRow" class="ctlrow" hidden><button id="lpPlay" class="btn primary" type="button">&#9654;/&#10074;&#10074;</button><button id="lpLock" class="btn sm" type="button" aria-pressed="true">Valovanje zaklenjeno</button><button id="lpHide" class="btn sm" type="button">Skrij valovanje</button></div>
+    <div id="lpWaveRow" hidden style="display:flex;gap:6px;align-items:stretch;margin-top:6px;padding-right:48px"><div style="display:flex;flex-direction:column;gap:6px;justify-content:center;flex:none"><button id="lpZp" class="btn sm" type="button" aria-label="Povečaj">+</button><button id="lpZm" class="btn sm" type="button" aria-label="Pomanjšaj">&minus;</button></div><canvas id="lpWave" style="flex:1;min-width:0;width:100%;height:120px;background:#000;border-radius:8px;touch-action:pan-y;display:block"></canvas></div>
     <div id="lpErr" class="muted" hidden></div>
-    <div id="lpPitchRow" class="ctlrow" hidden><button id="lpPlay" class="btn primary" type="button">&#9654;/&#10074;&#10074;</button><span class="gl">Višina</span><button id="lpPm" class="btn sm" type="button" aria-label="Poltón nižje">&minus;</button><span id="lpPv" class="pos">0</span><button id="lpPp" class="btn sm" type="button" aria-label="Poltón više">+</button><span class="gl" style="margin-left:10px">Zoom</span><button id="lpZm" class="btn sm" type="button">&minus;</button><button id="lpZp" class="btn sm" type="button">+</button><button id="lpClr" class="btn sm" type="button">Brez zanke</button><span class="gl" style="margin-left:10px">Slika</span><button id="lpSM" class="btn sm" type="button" aria-label="Slika nazaj 100 ms">&minus;100</button><button id="lpSm" class="btn sm" type="button" aria-label="Slika nazaj 10 ms">&minus;10</button><span id="lpSv" class="pos">0</span><button id="lpSp" class="btn sm" type="button" aria-label="Slika naprej 10 ms">+10</button><button id="lpSP" class="btn sm" type="button" aria-label="Slika naprej 100 ms">+100</button></div>
-    <div class="ctlrow">
-      <button id="lpA" class="btn sm" type="button">A = zdaj</button><span id="lpAv" class="pos">–</span>
-      <button id="lpAm" class="btn sm" type="button" aria-label="A minus">&minus;</button><button id="lpAp" class="btn sm" type="button" aria-label="A plus">+</button>
-      <button id="lpB" class="btn sm" type="button">B = zdaj</button><span id="lpBv" class="pos">–</span>
-      <button id="lpBm" class="btn sm" type="button" aria-label="B minus">&minus;</button><button id="lpBp" class="btn sm" type="button" aria-label="B plus">+</button>
-    </div>
-    <div class="ctlrow">
-      <button id="lpLoop" class="btn" type="button" aria-pressed="false">Zanka</button>
-      <span class="gl">Hitrost</span><span id="lpRates" class="chips"></span>
+    <div class="ctlrow"><button id="lpLoop" class="btn" type="button" aria-pressed="false">Zanka</button><button id="lpClr" class="btn sm" type="button">Počisti</button><span id="lpRates" class="chips"></span></div>
+    <div class="ctlrow" style="gap:4px">
+      <button id="lpA" class="btn sm" type="button" aria-label="A = zdaj">A</button><button id="lpAm" class="btn sm" type="button" aria-label="A minus">&minus;</button><span id="lpAv" class="pos">–</span><button id="lpAp" class="btn sm" type="button" aria-label="A plus">+</button>
+      <span style="width:10px"></span>
+      <button id="lpB" class="btn sm" type="button" aria-label="B = zdaj">B</button><button id="lpBm" class="btn sm" type="button" aria-label="B minus">&minus;</button><span id="lpBv" class="pos">–</span><button id="lpBp" class="btn sm" type="button" aria-label="B plus">+</button>
     </div>
     <div class="ctlrow"><input id="lpName" type="text" placeholder="Ime zanke (neobvezno)" autocomplete="off" style="flex:1 1 140px;font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:5px 9px;min-width:0"><button id="lpSave" class="btn sm" type="button">Shrani zanko</button></div>
     <div id="lpLoops" class="chips"></div>
+    <div id="lpPitchRow" class="ctlrow" hidden style="gap:4px"><span class="gl">Višina</span><button id="lpPm" class="btn sm" type="button" aria-label="Poltón nižje">&minus;</button><span id="lpPv" class="pos">0</span><button id="lpPp" class="btn sm" type="button" aria-label="Poltón više">+</button><span class="gl" style="margin-left:10px">Slika</span><button id="lpSM" class="btn sm" type="button" aria-label="Slika nazaj 100 ms">&minus;100</button><button id="lpSm" class="btn sm" type="button" aria-label="Slika nazaj 10 ms">&minus;10</button><span id="lpSv" class="pos">0</span><button id="lpSp" class="btn sm" type="button" aria-label="Slika naprej 10 ms">+10</button><button id="lpSP" class="btn sm" type="button" aria-label="Slika naprej 100 ms">+100</button></div>
   </div>
   <div class="ctlrow" id="lFileRow"><button id="lFileBtn" class="btn" type="button">Preveri nove datoteke</button><input id="lFile" type="file" accept="video/*,audio/*" multiple hidden><a class="btn" style="text-decoration:none" href="loop.html">Zanka na YouTube</a><span id="lMsg2" class="muted" style="font-size:13px"></span></div>
   <div id="lList"></div>
@@ -252,7 +251,7 @@ body{background:var(--bg);color:var(--ink);font:15px/1.4 var(--font-body);-webki
     {notes:[N(1,3),N(2,5),N(3,4),N(0,12)]}   // Cmaj7
   ]};
   var exp={all:false,part:false};
-  var VER='1.45', KEY='bass-lab-v2', SKEY='bass-lab-snaps';
+  var VER='1.47', KEY='bass-lab-v2', SKEY='bass-lab-snaps';
   function save(){try{localStorage.setItem(KEY,JSON.stringify({cur:st.cur,sel:st.sel,pos:st.pos,feel:st.feel,win:st.win,proj:st.proj,sections:st.sections}));}catch(err){}}
   function validSec(c){
     return c&&Array.isArray(c.notes)&&c.notes.every(function(n){return n&&n.s>=0&&n.s<4&&n.f>=0&&n.f<=NF;});
@@ -870,7 +869,7 @@ body{background:var(--bg);color:var(--ink);font:15px/1.4 var(--font-body);-webki
   function lessonView(open){$('lList').style.display=open?'none':''; $('lFileRow').style.display=open?'none':''; if(open) window.scrollTo(0,0);}
   function closePlayer(nh){
     if(pl&&pl.ps){try{pl.ps.dispose();}catch(err){}}
-    $('lpWave').hidden=true; $('lpPitchRow').hidden=true; $('lpWRow').hidden=true; lessonView(false);
+    $('lpWaveRow').hidden=true; $('lpPitchRow').hidden=true; $('lpWRow').hidden=true; lessonView(false);
     if(nh!==true&&history.state&&history.state.bl){try{history.back();}catch(err){}}
     if(pl){clearInterval(pl.t); if(pl.url){try{URL.revokeObjectURL(pl.url);}catch(err){}} try{pl.ad&&pl.ad.destroy();}catch(err){} pl=null;}
     $('lPlayer').hidden=true; $('lpBox').innerHTML='<div id="lpYt"></div>';
@@ -967,7 +966,7 @@ body{background:var(--bg);color:var(--ink);font:15px/1.4 var(--font-body);-webki
     function swap(){
       var s=vs(), o=va();
       if(!e.loop||s.readyState<2||s.seeking||Math.abs(s.currentTime-e.la)>0.5) return false;
-      try{s.playbackRate=e.rate; s.play(); s.style.opacity=1; o.style.opacity=0; o.pause(); ai=1-ai; o.currentTime=e.la; o.playbackRate=e.rate;}catch(err){return false;}
+      try{s.playbackRate=e.rate; var pr1=s.play(); if(pr1&&pr1.catch) pr1.catch(function(){}); s.style.opacity=1; o.style.opacity=0; o.pause(); ai=1-ai; o.currentTime=e.la; o.playbackRate=e.rate;}catch(err){return false;}
       return true;
     }
     function now(){return raw.currentTime;}
@@ -989,7 +988,7 @@ body{background:var(--bg);color:var(--ink);font:15px/1.4 var(--font-body);-webki
       if(!simple){G.playbackRate=rate; G.detune=pitch*100;}
       e.lp=null; e.off=p; e.rate=rate; e.la=a; e.lb=b; e.loop=lo; e.sig=sigOf();
       try{va().currentTime=p; va().playbackRate=rate; var sb=vs(); sb.pause(); sb.playbackRate=rate; sb.currentTime=lo?a:p;}catch(err){}
-      if(e.play){e.t0=now()+0.03; try{n.start(e.t0,p);}catch(err){} try{va().play();}catch(err){}}
+      if(e.play){e.t0=now()+0.03; try{n.start(e.t0,p);}catch(err){} try{var pr0=va().play(); if(pr0&&pr0.catch) pr0.catch(function(){});}catch(err){}}
       else{try{va().pause();}catch(err){}}
     };
     e.scrubStart=function(){
@@ -1033,10 +1032,10 @@ body{background:var(--bg);color:var(--ink);font:15px/1.4 var(--font-body);-webki
     return e;
   }
   function waveInit(fl,vd){
-    var cv=$('lpWave'), id=pl.id; cv.hidden=false; $('lpPitchRow').hidden=false; $('lpWRow').hidden=false;
+    var cv=$('lpWave'), id=pl.id; $('lpWaveRow').hidden=false; $('lpPitchRow').hidden=false; $('lpWRow').hidden=false;
     pl.wmode=0; pl.whide=false; cv.style.touchAction='pan-y'; $('lpHide').textContent='Skrij valovanje';
     var WL=['Valovanje: zaklenjeno (scroll)','Valovanje: iskanje (premik po videu)','Valovanje: urejanje zanke'];
-    pl.lockUI=function(){cv.style.touchAction=pl.wmode===0?'pan-y':'none'; $('lpLock').setAttribute('aria-pressed',String(pl.wmode>0)); $('lpLock').textContent=WL[pl.wmode]; cv.hidden=pl.whide; $('lpHide').textContent=pl.whide?'Pokaži valovanje':'Skrij valovanje';};
+    pl.lockUI=function(){cv.style.touchAction=pl.wmode===0?'pan-y':'none'; $('lpLock').setAttribute('aria-pressed',String(pl.wmode>0)); $('lpLock').textContent=WL[pl.wmode]; $('lpWaveRow').hidden=pl.whide; $('lpHide').textContent=pl.whide?'Pokaži valovanje':'Skrij valovanje';};
     pl.lockUI();
     var peaks=null, N=4000, vz=1, v0=0, dn=null;
     function dur(){return vd.duration&&isFinite(vd.duration)?vd.duration:0;}
@@ -1108,7 +1107,19 @@ body{background:var(--bg);color:var(--ink);font:15px/1.4 var(--font-body);-webki
       $('lPlayer').hidden=false; lessonView(true); pushLv(); $('lpErr').hidden=true; $('lpTitle').textContent=it.t;
       $('lpBox').style.cssText='width:100%;background:#000;border-radius:8px';
       $('lpBox').innerHTML='<div id="lpWrap" style="position:relative"><video id="lpVid" playsinline disablepictureinpicture controlslist="nofullscreen noremoteplayback" style="width:100%;max-height:50vh;background:#000;border-radius:8px;display:block"></video></div>';
-      var vd=$('lpVid'); vd.src=URL.createObjectURL(fl); $('lpWrap').onclick=togglePlay;
+      var vd=$('lpVid'); vd.src=URL.createObjectURL(fl); var wr=$('lpWrap'), vs0=null; wr.style.touchAction='pan-y';
+      function vdur(){return vd.duration&&isFinite(vd.duration)?vd.duration:0;}
+      function vend(){ if(vs0&&vs0.sc){ if(pl&&pl.eng) pl.eng.scrubEnd(vs0.last); } vs0=null; }
+      wr.onpointerdown=function(ev){ if(!pl||!pl.ad) return; vs0={x:ev.clientX,t:pl.ad.cur(),sc:false}; try{wr.setPointerCapture(ev.pointerId);}catch(err){} };
+      wr.onpointermove=function(ev){
+        if(!vs0||!pl) return;
+        if(!vs0.sc){ if(Math.abs(ev.clientX-vs0.x)<=8) return; vs0.sc=true; vs0.x=ev.clientX; vs0.t=pl.ad.cur(); vs0.last=vs0.t; if(pl.eng) pl.eng.scrubStart(); }
+        var t=Math.max(0,Math.min(vdur(),vs0.t+(ev.clientX-vs0.x)*0.015)); vs0.last=t;
+        if(pl.loop&&pl.a!=null&&(t<pl.a||t>pl.b)){pl.loop=false; plUI();}
+        if(pl.eng) pl.eng.scrubMove(t); else {try{vd.currentTime=t;}catch(err){}}
+      };
+      wr.onpointerup=function(){ if(!vs0) return; if(!vs0.sc) togglePlay(); vend(); };
+      wr.onpointercancel=function(){ vend(); };
       if(it.thv!==2) makeThumb(fl,id);
       try{vd.preservesPitch=true; vd.webkitPreservesPitch=true;}catch(err){}
       pl={id:id,kind:'file',a:null,b:null,loop:false,rate:1,ad:null,t:null,url:vd.src};
@@ -1246,6 +1257,7 @@ body{background:var(--bg);color:var(--ink);font:15px/1.4 var(--font-body);-webki
   $('lpSp').addEventListener('click',function(){setSo((pl&&pl.so||0)+10);});
   $('lpSM').addEventListener('click',function(){setSo((pl&&pl.so||0)-100);});
   $('lpSP').addEventListener('click',function(){setSo((pl&&pl.so||0)+100);});
+  $('lPlayer').addEventListener('contextmenu',function(ev){ev.preventDefault();});
   $('lpFav').addEventListener('click',function(){if(pl){toggleFav(pl.id); plUI();}});
   $('lpLock').addEventListener('click',function(){if(pl&&pl.lockUI){pl.wmode=(pl.wmode+1)%3; pl.lockUI();}});
   $('lpHide').addEventListener('click',function(){if(pl&&pl.lockUI){pl.whide=!pl.whide; pl.lockUI();}});
