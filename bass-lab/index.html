@@ -165,8 +165,8 @@ input,textarea{-webkit-user-select:text;user-select:text}
   <div id="lPlayer" class="panel" hidden>
     <div class="ctlrow" style="justify-content:flex-start"><b id="lpTitle" style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;order:2;flex:1;margin-left:10px"></b><button id="lpClose" class="btn" type="button" aria-label="Nazaj na seznam">&#8249; Nazaj</button><button id="lpFav" class="btn" type="button" aria-label="Priljubljeno" style="order:3;margin-left:8px">&#9734;</button></div>
     <div id="lpBox" style="width:100%;background:#000;border-radius:8px"><div id="lpYt"></div></div>
-    <div id="lpStepRow" class="ctlrow" hidden style="justify-content:center;gap:8px"><button id="lpFb" class="btn" type="button" aria-label="Sličica nazaj">&#9664;</button><span style="display:inline-flex;align-items:center;gap:6px"><input id="lpFsl" type="range" min="1" max="30" step="1" value="1" aria-label="Korak v sličicah" style="width:140px"><span id="lpFs" class="pos" style="min-width:48px">1 sl.</span></span><button id="lpFf" class="btn" type="button" aria-label="Sličica naprej">&#9654;</button></div>
-    <div id="lpWRow" class="ctlrow" hidden><button id="lpPlay" class="btn primary" type="button">&#9654;/&#10074;&#10074;</button><button id="lpLock" class="btn sm" type="button" aria-pressed="true">Valovanje zaklenjeno</button><button id="lpHide" class="btn sm" type="button">Skrij valovanje</button></div>
+    <div id="lpStepRow" class="ctlrow" hidden style="justify-content:center;gap:8px;flex-wrap:wrap"><button id="lpFb" class="btn" type="button" aria-label="Sličica nazaj">|&#9664;</button><button id="lpPlay" class="btn primary" type="button" aria-label="Predvajaj / ustavi">&#9654;/&#10074;&#10074;</button><button id="lpFf" class="btn" type="button" aria-label="Sličica naprej">&#9654;|</button><span style="display:inline-flex;align-items:center;gap:6px"><input id="lpFsl" type="range" min="1" max="30" step="1" value="1" aria-label="Korak v sličicah" style="width:140px"><span id="lpFs" class="pos" style="min-width:48px">1 sl.</span></span><div style="flex-basis:100%;height:0"></div><span style="display:inline-flex;align-items:center;gap:6px"><span class="muted" style="font-size:13px">Hitrost</span><input id="lpSpd" type="range" min="0.25" max="1.5" step="0.05" value="1" aria-label="Hitrost" style="width:180px"><span id="lpSpv" class="pos" style="min-width:48px">1×</span></span></div>
+    <div id="lpWRow" class="ctlrow" hidden><button id="lpLock" class="btn sm" type="button" aria-pressed="true">Valovanje zaklenjeno</button><button id="lpHide" class="btn sm" type="button">Skrij valovanje</button></div>
     <div id="lpWaveRow" hidden style="display:flex;gap:6px;align-items:stretch;margin-top:6px;padding-right:48px"><div style="display:flex;flex-direction:column;gap:6px;justify-content:center;flex:none"><button id="lpZp" class="btn sm" type="button" aria-label="Povečaj">+</button><button id="lpZm" class="btn sm" type="button" aria-label="Pomanjšaj">&minus;</button></div><canvas id="lpWave" style="flex:1;min-width:0;width:100%;height:120px;background:#000;border-radius:8px;touch-action:pan-y;display:block"></canvas></div>
     <div id="lpErr" class="muted" hidden></div>
     <div class="ctlrow"><button id="lpLoop" class="btn" type="button" aria-pressed="false">Zanka</button><button id="lpClr" class="btn sm" type="button">Počisti</button><span id="lpRates" class="chips"></span></div>
@@ -252,7 +252,7 @@ input,textarea{-webkit-user-select:text;user-select:text}
     {notes:[N(1,3),N(2,5),N(3,4),N(0,12)]}   // Cmaj7
   ]};
   var exp={all:false,part:false};
-  var VER='1.49', KEY='bass-lab-v2', SKEY='bass-lab-snaps';
+  var VER='1.50', KEY='bass-lab-v2', SKEY='bass-lab-snaps';
   function save(){try{localStorage.setItem(KEY,JSON.stringify({cur:st.cur,sel:st.sel,pos:st.pos,feel:st.feel,win:st.win,proj:st.proj,sections:st.sections}));}catch(err){}}
   function validSec(c){
     return c&&Array.isArray(c.notes)&&c.notes.every(function(n){return n&&n.s>=0&&n.s<4&&n.f>=0&&n.f<=NF;});
@@ -880,8 +880,9 @@ input,textarea{-webkit-user-select:text;user-select:text}
     if(!pl) return;
     var fv=!!favs()[pl.id]; $('lpFav').innerHTML=fv?'&#9733;':'&#9734;'; $('lpFav').setAttribute('aria-pressed',String(fv));
     $('lpAv').textContent=ft(pl.a); $('lpBv').textContent=ft(pl.b);
+    $('lpSpd').value=pl.rate||1; $('lpSpv').textContent=(Math.round((pl.rate||1)*100)/100)+'×';
     $('lpLoop').setAttribute('aria-pressed',String(pl.loop)); $('lpPv').textContent=(pl.pitch>0?'+':'')+(pl.pitch||0);
-    $('lpRates').innerHTML=pl.kind==='fb'?'<span class="muted" style="font-size:13px">ni na voljo pri Facebooku</span>':[0.25,0.5,0.75,1].map(function(r){return '<button class="chip sm" type="button" data-rate="'+r+'" aria-pressed="'+(pl.rate===r)+'">'+r+'×</button>';}).join('');
+    $('lpRates').innerHTML=pl.kind==='fb'?'<span class="muted" style="font-size:13px">ni na voljo pri Facebooku</span>':'';
     var it=plItem(), L=(it&&it.loops)||[];
     $('lpLoops').innerHTML=L.map(function(l,i){return '<span class="chip sm" style="display:inline-flex;gap:6px;align-items:center"><button type="button" data-lp="use" data-i="'+i+'" style="all:unset;cursor:pointer">'+esc(l.n||'odsek')+' '+ft(l.a)+'–'+ft(l.b)+' · '+l.r+'×</button><button type="button" data-lp="del" data-i="'+i+'" aria-label="Izbriši odsek" style="all:unset;cursor:pointer;color:var(--muted)">&#215;</button></span>';}).join('');
   }
@@ -1202,6 +1203,7 @@ input,textarea{-webkit-user-select:text;user-select:text}
   }
   function cur(){try{return pl&&pl.ad?pl.ad.cur():null;}catch(err){return null;}}
   function nudge(k,d){if(!pl||pl[k]==null) return; pl[k]=Math.max(0,Math.round((pl[k]+d)*10)/10); plUI();}
+  $('lpSpd').addEventListener('input',function(){ if(pl) setRate(Math.round(+this.value*100)/100); });
   function setRate(r){pl.rate=r; try{pl.ad&&pl.ad.rate(r);}catch(err){} plUI();}
   $('lFileBtn').addEventListener('click',function(){pendId=null; $('lFile').click();});
   function addFiles(fs,pid){
