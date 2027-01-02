@@ -216,7 +216,7 @@ body.reading nav{display:none}body.reading{padding-bottom:24px}.dsum{background:
 </style>
 </head>
 <body>
-<header><h1>Daily <small class="ver">v4.92</small></h1><span><button id="upd" class="sm runh" data-a="reload" hidden>↻ nova verzija</button><button id="runH" class="sm runh" data-a="gotoRun" hidden></button><button id="sy" class="sy" data-a="syncNow" hidden aria-label="Sinhroniziraj">⟳</button><button class="sm" id="trB" data-a="trash" aria-label="Koš" style="padding:4px 6px" hidden><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3"/></svg></button><button class="sm" data-a="goStats" aria-label="Pregled" style="padding:4px 6px"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h16M7 16v-5M12 16V6M17 16v-8"/></svg></button><button class="sm" data-a="settings" aria-label="Nastavitve" style="padding:4px 6px"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg></button></span></header>
+<header><h1>Daily <small class="ver">v4.93</small></h1><span><button id="upd" class="sm runh" data-a="reload" hidden>↻ nova verzija</button><button id="runH" class="sm runh" data-a="gotoRun" hidden></button><button id="sy" class="sy" data-a="syncNow" hidden aria-label="Sinhroniziraj">⟳</button><button class="sm" id="trB" data-a="trash" aria-label="Koš" style="padding:4px 6px" hidden><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3"/></svg></button><button class="sm" data-a="goStats" aria-label="Pregled" style="padding:4px 6px"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h16M7 16v-5M12 16V6M17 16v-8"/></svg></button><button class="sm" data-a="settings" aria-label="Nastavitve" style="padding:4px 6px"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg></button></span></header>
 <main id="main"></main>
 <nav>
 <button data-tab="dnevnik"><span class="i"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg></span>Dnevnik</button>
@@ -237,7 +237,7 @@ HL=[['ok','OK'],['virus','Virus / prehlad'],['glava','Glavobol'],['inj','Poškod
 BODY=['glava','vrat','rama','nadlaket','komolec','zapestje','dlan / prsti','prsni koš','zgornji hrbet','križ','trebuh','kolk','stegno','koleno','meča / golen','gleženj','stopalo'],
 SPORT=[[15,'15'],[30,'30'],[45,'45'],[60,'1 h'],[61,'1 h+']],
 DN=['ned','pon','tor','sre','čet','pet','sob'],
-CATS=[['g','Živila'],['z','Zelenjava'],['t','Tehnika'],['s','Šport']],CATN={g:'Živila',z:'Zelenjava',t:'Tehnika',s:'Šport'},catOf=r=>r.cat||'g',
+CATS=[['g','Živila'],['z','Zelenjava'],['d','DM'],['t','Tehnika'],['s','Šport']],CATN={g:'Živila',z:'Zelenjava',d:'DM',t:'Tehnika',s:'Šport'},catOf=r=>r.cat||'g',
 MODES=[['chill','Chill','😌'],['normal','Normal','🙂'],['busy','Busy','⚡'],['tense','Tense','😬']],MODEN={chill:'Chill',normal:'Normal',busy:'Busy',tense:'Tense'},
 DT=[['f','Free','🏖'],['d','DOD','🏠'],['i','IJS','🏢']],DTN={f:'Free',d:'DOD',i:'IJS'},
 CHORES=['Sesanje','Posoda','Pomivalni stroj','Perilo','Likanje','Kuhanje','Kopalnica','Prah','Smeti','Okolica','Drugo'],
@@ -309,11 +309,11 @@ const norm=s=>s.trim().toLowerCase();
 // strips bullets / numbering / WhatsApp copy prefix "[22. 11. 26, 16:00] Ime: "
 const clean=s=>s.replace(/^\s*\[[^\]]{4,30}\]\s*[^:\n]{1,40}:\s*/,'').replace(/^\s*(?:[-*•·]|\d+[.)])\s+/,'').trim();
 const lines=(t,split)=>split?t.split(/[\n,;]/).map(clean).filter(Boolean):[clean(t)].filter(Boolean);
-const openShop=cat=>live('shop').filter(r=>!r.done&&catOf(r)===cat).sort((a,b)=>a.c-b.c);
+const openShop=cat=>live('shop').filter(r=>!r.done&&catOf(r)===cat).sort((a,b)=>(a.o!=null?a.o:a.c)-(b.o!=null?b.o:b.c));
 const byDue=(a,b)=>{const x=a.due||'9',y=b.due||'9';return x<y?-1:x>y?1:a.c-b.c};
 const tOrd=t=>t.o!=null?t.o:t.c,byOrd=(a,b)=>tOrd(a)-tOrd(b);
 function addTodos(ts,due,tc){let o=Math.max(now(),...live('todos').filter(t=>!t.done).map(tOrd))+1;ts.forEach(t=>put('todos',{id:uid(),text:t,due:due||null,done:false,c:now(),o:o++,tc:tc||null}))}
-function addShop(ts,cat){const have=new Set(openShop(cat).map(r=>norm(r.text)));let n=0;ts.forEach(t=>{t=t.trim();if(t&&!have.has(norm(t))){have.add(norm(t));put('shop',{id:uid(),text:t,done:false,cat,c:now()});n++}});return n}
+function addShop(ts,cat){const have=new Set(openShop(cat).map(r=>norm(r.text)));let n=0,o=Math.max(now(),...openShop(cat).map(r=>r.o!=null?r.o:r.c))+1;ts.forEach(t=>{t=t.trim();if(t&&!have.has(norm(t))){have.add(norm(t));put('shop',{id:uid(),text:t,done:false,cat,c:now(),o:o++});n++}});return n}
 function suggestions(cat){const open=new Set(openShop(cat).map(r=>norm(r.text))),m={};Object.values(S.shop).forEach(r=>{const k=norm(r.text);if(!k||open.has(k)||catOf(r)!==cat)return;(m[k]=m[k]||{n:0,t:r.text,u:0}).n++;if(r.u>m[k].u){m[k].u=r.u;m[k].t=r.text}});return Object.values(m).filter(x=>x.n>=2).sort((a,b)=>b.n-a.n||b.u-a.u).slice(0,10).map(x=>x.t)}
 function pearson(p){const n=p.length;if(n<2)return null;let sx=0,sy=0;p.forEach(([x,y])=>{sx+=x;sy+=y});const mx=sx/n,my=sy/n;let a=0,bx=0,by=0;p.forEach(([x,y])=>{a+=(x-mx)*(y-my);bx+=(x-mx)**2;by+=(y-my)**2});return bx&&by?a/Math.sqrt(bx*by):null}
 function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>t.classList.remove('on'),2200)}
@@ -659,20 +659,20 @@ ${catPicker()}<div class="acts"><button class="pri" data-a="inb2note" data-id="$
 async function copyText(t){try{await navigator.clipboard.writeText(t)}catch(e){const a=document.createElement('textarea');a.value=t;document.body.appendChild(a);a.select();document.execCommand('copy');a.remove()}toast('Kopirano')}
 function dueLbl(k,td){return k===td?'danes':k===addD(td,1)?'jutri':k===addD(td,-1)?'včeraj':fmtD(k)}
 function row(c,r,td){const over=c==='todos'&&r.due&&r.due<td&&!r.done;
-return `<div class="item ${r.done?'done':''}"${c==='todos'&&!r.done?` data-did="${r.id}"`:''}><button class="ck ${r.done?'on':''}" data-a="tg" data-c="${c}" data-id="${r.id}" aria-label="Označi">${r.done?'✓':''}</button><div class="txt" data-a="edit" data-c="${c}" data-id="${r.id}">${lk(r.text)}${r.nt?`<div class="tnt">${lk(r.nt)}</div>`:''}</div><button class="x" data-a="iedit" data-c="${c}" data-id="${r.id}" aria-label="Uredi besedilo">✎</button><button class="x" data-a="del" data-c="${c}" data-id="${r.id}" aria-label="Izbriši">×</button></div>`}
+return `<div class="item ${r.done?'done':''}"${!r.done?` data-did="${r.id}" data-dc="${c}"`:''}><button class="ck ${r.done?'on':''}" data-a="tg" data-c="${c}" data-id="${r.id}" aria-label="Označi">${r.done?'✓':''}</button><div class="txt" data-a="edit" data-c="${c}" data-id="${r.id}">${lk(r.text)}${r.nt?`<div class="tnt">${lk(r.nt)}</div>`:''}</div><button class="x" data-a="iedit" data-c="${c}" data-id="${r.id}" aria-label="Uredi besedilo">✎</button><button class="x" data-a="del" data-c="${c}" data-id="${r.id}" aria-label="Izbriši">×</button></div>`}
 
 function vOpravila(){const td=today(),inb=live('inbox').sort((a,b)=>a.c-b.c),all0=live('todos'),open=all0.filter(t=>!t.done).sort(byOrd),
 done=all0.filter(t=>t.done).sort((a,b)=>b.doneAt-a.doneAt).slice(0,30);
 return `${inb.length?`<div class="card inb"><h2>Nabiralnik <span class="mut">${inb.length}</span></h2>${inb.map(r=>`<div class="item" style="display:block"><div class="txt">${lk(r.text)}</div><div class="acts"><button data-a="inb2todo" data-id="${r.id}">→ Opravilo</button>${CATS.map(([k,l])=>`<button data-a="inb2shop" data-cat="${k}" data-id="${r.id}">→ ${l}</button>`).join('')}<button data-a="inbFile" data-id="${r.id}">→ Zaznamek…</button><button data-a="inbdel" data-id="${r.id}">Zavrzi</button></div></div>`).join('')}</div>`:''}
 <div class="card"><div class="add"><input id="tT" placeholder="Novo opravilo…" autocomplete="off" enterkeyhint="done"><button class="pri" data-a="addTodo" aria-label="Dodaj">+</button></div></div>
-<div class="card" id="tdL"><h2>Opravila${open.length?` <button class="sm" data-a="shareTodos">Deli</button>`:''}</h2>${open.length?open.map(r=>row('todos',r,td)).join(''):'<div class="empty">Ni odprtih opravil.</div>'}${open.length>1?'<div class="mut sm" style="margin-top:6px">Pridrži in povleci za vrstni red.</div>':''}</div>
+<div class="card dnd" id="tdL"><h2>Opravila${open.length?` <button class="sm" data-a="shareTodos">Deli</button>`:''}</h2>${open.length?open.map(r=>row('todos',r,td)).join(''):'<div class="empty">Ni odprtih opravil.</div>'}${open.length>1?'<div class="mut sm" style="margin-top:6px">Pridrži in povleci za vrstni red.</div>':''}</div>
 ${done.length?`<details class="card" id="doneD" ${V.doneOpen?'open':''}><summary>Opravljeno (${done.length})</summary>${done.map(r=>row('todos',r,td)).join('')}</details>`:''}`}
 
 function vNakupi(){const td=today(),c=V.cat,open=openShop(c),got=live('shop').filter(r=>r.done&&catOf(r)===c).sort((a,b)=>b.u-a.u),sug=suggestions(c);
 return `<div class="seg rng">${CATS.map(([k,l])=>{const n=openShop(k).length;return `<button data-a="cat" data-cat="${k}" class="${c===k?'sel':''}">${l}${n?` <span class="mut">${n}</span>`:''}</button>`}).join('')}</div>
 <div class="card"><div class="add"><input id="sT" placeholder="Dodaj (več z vejico)…" autocomplete="off" enterkeyhint="done"><button class="pri" data-a="addShop" aria-label="Dodaj">+</button></div>
 ${sug.length?`<div class="lbl">Pogosto</div><div class="chips">${sug.map(x=>`<button class="tg" data-a="sug" data-t="${esc(x)}">+ ${esc(x)}</button>`).join('')}</div>`:''}</div>
-<div class="card"><h2>${CATN[c]}${open.length?` <button class="sm" data-a="shareShop">Deli</button>`:''}</h2>${open.length?open.map(r=>row('shop',r,td)).join(''):'<div class="empty">Seznam je prazen.</div>'}</div>
+<div class="card dnd"><h2>${CATN[c]}${open.length?` <button class="sm" data-a="shareShop">Deli</button>`:''}</h2>${open.length?open.map(r=>row('shop',r,td)).join(''):'<div class="empty">Seznam je prazen.</div>'}</div>
 ${got.length?`<details class="card bsk" id="bskD" ${V.bskOpen?'open':''}><summary>V košarici (${got.length}) <button class="sm" data-a="clearShop">Počisti</button></summary>${got.map(r=>row('shop',r,td)).join('')}</details>`:''}`}
 
 const sumC=recs=>{const o={};(recs||[]).forEach(r=>o[r.c]=(o[r.c]||0)+r.m);return Object.entries(o).filter(x=>x[1]>0).map(([c,m])=>c+' '+fmtM(m)).join(', ')};
@@ -944,7 +944,7 @@ ndel:(b,id)=>{trash('notes',S.notes[id]);toast('Premaknjeno v koš');render()},
 trash:()=>openSheet(trashHTML()),
 restore:(b,id)=>{const c=b.dataset.c,r=S[c][id];if(r){delete r.del;delete r.dt;put(c,r);toast('Obnovljeno: '+TRC[c])}openSheet(trashHTML());render()},
 emptyTrash:()=>{if(!confirm('Trajno izbrišem vse v košu?'))return;purgeTrash(true);openSheet(trashHTML())},
-edit:(b,id)=>{const c=b.dataset.c,r=S[c][id];openSheet(`<h3>Uredi</h3><label class="mut sm" style="display:block">Naslov<input id="eT" value="${esc(r.text)}" autocomplete="off" style="width:100%;margin-top:4px;color:var(--ink);font-size:15px"></label><label class="mut sm" style="display:block;margin-top:8px">Opis<textarea id="eN" rows="4" placeholder="Opombe, koraki, povezave …" style="width:100%;margin-top:4px;color:var(--ink);font-size:15px">${esc(r.nt||'')}</textarea></label>${c==='todos'?``:`<div class="seg" style="margin-top:8px">${CATS.map(([k,l])=>`<button data-a="eCat" data-cat="${k}" class="${catOf(r)===k?'sel':''}" style="font-size:14px">${l}</button>`).join('')}</div>`}<div class="acts"><button class="pri" data-a="saveEdit" data-c="${c}" data-id="${id}">Shrani</button><button data-a="del" data-c="${c}" data-id="${id}" class="danger">Izbriši</button><button data-a="closeSheet">Prekliči</button></div>`)},
+edit:(b,id)=>{const c=b.dataset.c,r=S[c][id];openSheet(`<input id="eT" value="${esc(r.text)}" placeholder="Naslov" autocomplete="off" style="width:100%;font-size:15px"><textarea id="eN" rows="3" placeholder="Opis" style="width:100%;margin-top:8px;font-size:15px">${esc(r.nt||'')}</textarea>${c==='todos'?``:`<div class="seg" style="margin-top:8px">${CATS.map(([k,l])=>`<button data-a="eCat" data-cat="${k}" class="${catOf(r)===k?'sel':''}" style="font-size:14px">${l}</button>`).join('')}</div>`}<div class="acts"><button class="pri" data-a="saveEdit" data-c="${c}" data-id="${id}">Shrani</button><button data-a="del" data-c="${c}" data-id="${id}" class="danger">Izbriši</button><button data-a="closeSheet">Prekliči</button></div>`)},
 inb2todo:(b,id)=>{const r=S.inbox[id];addTodos(lines(r.text,false));r.del=1;put('inbox',r);closeSheet();toast('Dodano med opravila');render()},
 inb2shop:(b,id)=>{const r=S.inbox[id],c=b.dataset.cat,n=addShop(lines(r.text,true),c);r.del=1;put('inbox',r);closeSheet();toast(CATN[c]+': dodano '+n);render()},
 inbFile:(b,id)=>fileSheet(id),
@@ -1116,18 +1116,18 @@ live('acts').filter(r=>r.c==='Branje').forEach(r=>{r.c='Branje/študij';put('act
 if(c&&Array.isArray(c.v)&&c.v.length){const rooms=c.v.map(l=>l.split(':')[0].trim());const add=DEFL.chores.filter(l=>['Klet','Podstreha','Avto','Popravila'].includes(l.split(':')[0])&&!rooms.includes(l.split(':')[0]));if(add.length)put('cfg',{id:'chores',v:[...c.v,...add]})}
 if(a&&Array.isArray(a.v)&&a.v.length&&!a.v.includes('Kitara'))put('cfg',{id:'acts',v:[...a.v,'Kitara']});if((c&&c.v)||(a&&a.v))put('cfg',{id:'mig19',v:1})})();
 setInterval(()=>{if(!LOCK)updRun()},15000);
-const VER='4.92';
+const VER='4.93';
 function checkUpd(){if(LOCK||location.protocol!=='https:')return;fetch('version.txt?t='+now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(t=>{t=t.trim();const b=$('#upd');if(b&&t&&t!==VER){b.hidden=false;b.textContent='↻ v'+t}}).catch(()=>{})}
 setInterval(checkUpd,1800000);addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpd()});
 {const a=$('#apA'),b=$('#apC');if(a&&a.remote&&b){b.hidden=false;if(a.remote.watchAvailability)a.remote.watchAvailability(v=>{b.style.opacity=v?'':'.45'}).catch(()=>{})}}
 // drag & drop reorder of open to-dos: long-press (touch) or drag (mouse)
 {let D=null,tm=0,sx=0,sy=0,noClick=0;
-const begin=(el,x,y)=>{if(!S.todos[el.dataset.did])return;D={el,id:el.dataset.did};el.classList.add('dragging');navigator.vibrate&&navigator.vibrate(15);move(x,y)};
-const move=(x,y)=>{if(!D)return;const L=[...document.querySelectorAll('#tdL .item[data-did]')].filter(e=>e!==D.el);for(const e of L){const r=e.getBoundingClientRect();if(y<r.top+r.height/2){e.before(D.el);return}}if(L.length)L[L.length-1].after(D.el);if(y<40)scrollBy(0,-12);else if(y>innerHeight-40)scrollBy(0,12)};
+const begin=(el,x,y)=>{if(!S[el.dataset.dc]||!S[el.dataset.dc][el.dataset.did])return;D={el,id:el.dataset.did};el.classList.add('dragging');navigator.vibrate&&navigator.vibrate(15);move(x,y)};
+const move=(x,y)=>{if(!D)return;const L=[...document.querySelectorAll('.dnd .item[data-did]')].filter(e=>e!==D.el);for(const e of L){const r=e.getBoundingClientRect();if(y<r.top+r.height/2){e.before(D.el);return}}if(L.length)L[L.length-1].after(D.el);if(y<40)scrollBy(0,-12);else if(y>innerHeight-40)scrollBy(0,12)};
 const end=()=>{clearTimeout(tm);if(!D)return;D.el.classList.remove('dragging');noClick=now();
-const ids=[...document.querySelectorAll('#tdL .item[data-did]')].map(e=>e.dataset.did),os=ids.map(i=>tOrd(S.todos[i])).sort((a,b)=>a-b);
-ids.forEach((i,k)=>{const r=S.todos[i];if(tOrd(r)!==os[k]||r.o==null){r.o=os[k];put('todos',r)}});D=null;render()};
-const startable=e=>{const el=e.target.closest&&e.target.closest('#tdL .item[data-did]');if(!el||e.target.closest('button,a,input,textarea'))return null;return el};
+const dc=D.el.dataset.dc,ids=[...document.querySelectorAll('.dnd .item[data-did]')].map(e=>e.dataset.did),os=ids.map(i=>tOrd(S[dc][i])).sort((a,b)=>a-b);
+ids.forEach((i,k)=>{const r=S[dc][i];if(tOrd(r)!==os[k]||r.o==null){r.o=os[k];put(dc,r)}});D=null;render()};
+const startable=e=>{const el=e.target.closest&&e.target.closest('.dnd .item[data-did]');if(!el||e.target.closest('button,a,input,textarea'))return null;return el};
 addEventListener('touchstart',e=>{const el=startable(e);if(!el||e.touches.length>1)return;const t=e.touches[0];sx=t.clientX;sy=t.clientY;clearTimeout(tm);tm=setTimeout(()=>begin(el,sx,sy),380)},{passive:true});
 addEventListener('touchmove',e=>{const t=e.touches[0];if(D){e.preventDefault();move(t.clientX,t.clientY)}else if(tm&&Math.hypot(t.clientX-sx,t.clientY-sy)>8){clearTimeout(tm);tm=0}},{passive:false});
 addEventListener('touchend',e=>{if(D){e.preventDefault();end()}else{clearTimeout(tm);tm=0}},{passive:false});
